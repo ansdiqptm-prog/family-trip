@@ -1,36 +1,46 @@
 /* =========================================================
-   우리 가족 여행 · 2026 겨울 — app.js
+   우리 가족 여행 · 2027 봄 — app.js
    순수 바닐라 JS (외부 라이브러리·CDN 없음)
+   · 입장 암호 게이트 (SHA-256 비교)
+   · Firebase Realtime Database 실시간 공유 (투표 · 게시판 · 준비물)
    ========================================================= */
 
 /* ─────────────────────────────────────────────────────────
    ① 설정 (CONFIG)
-   - gate.enabled 를 true 로 바꾸면 입장 암호 화면이 켜집니다.
-   - gate.password 에 원하는 암호를 넣으세요.
-   - GitHub Pages 등에 공개 배포할 때 true 로 두는 것을 권장합니다.
-     ※ 클라이언트 암호라 '가족 아닌 사람의 접근을 막는 잠금장치' 수준이며,
-        진짜 보안(개인정보·계좌번호 보관)에는 쓰지 마세요.
+   · gate.sha256  : 입장 암호의 SHA-256 해시 (암호 평문은 코드에 넣지 않습니다)
+   · db           : 가족 비서실 Firebase RTDB — 계정 비밀번호는 코드에 넣지 않고
+                    각 기기에서 '가족 계정'으로 한 번만 로그인합니다.
    ───────────────────────────────────────────────────────── */
 const CONFIG = {
   siteTitle: "우리 가족 여행",
   gate: {
-    enabled: true,             // ← 켜져 있음 (공개 배포용) · 끄려면 false
-    password: "(가족암호)",    // ← 원하는 입장 암호
-    storageKey: "familyTrip2026.gate",
-    rememberInSession: true    // 탭을 닫으면 다시 물어보게 하려면 true
+    enabled: true,
+    // 입장 암호의 SHA-256 (암호 평문은 코드에 넣지 않습니다)
+    sha256: "7e831593833c68e3f2f6323a7d176d98fe2dd518e6847f813f528a513679333d",
+    storageKey: "familyTrip2027.gate",
+    rememberInSession: true
   },
-  storagePrefix: "familyTrip2026.v1."
+  db: {
+    url: "https://jarvis-family-office-default-rtdb.asia-southeast1.firebasedatabase.app",
+    root: "/office_fam_7x9k2m4p8q/family_trip_2027",
+    apiKey: "AIzaSyBzqrzbaqOY2qsyFFtvCRNJifVzssiF9YU",
+    authStoreKey: "familyTrip2027.auth.v1",
+    pollMs: 8000
+  },
+  storagePrefix: "familyTrip2027.v1.",
+  teamStorageKey: "familyTrip2027.team"
 };
 
 /* ─────────────────────────────────────────────────────────
    ② 데이터 (화면에 보이는 내용은 전부 여기서 관리)
+   투표 결과 · 게시판 글 · 준비물 체크는 RTDB에서 실시간으로 받아옵니다.
    ───────────────────────────────────────────────────────── */
 const DATA = {
   trip: {
-    title: "다 같이 떠나는 겨울 여행",
-    subtitle: "확정 8팀과 미정 8팀이 함께 준비하고 있어요. 날짜와 장소는 지금 투표로 정하는 중입니다.",
-    dateText: "미정",
-    dateDetail: "투표·조율 중",
+    title: "다 같이 떠나는 봄 여행",
+    subtitle: "확정 8팀과 미정 8팀이 함께 준비하고 있어요. 여행 날짜는 확정됐고, 장소는 지금 투표로 정하는 중입니다.",
+    dateText: "2027년 3월 6일(토) ~ 3월 7일(일)",
+    dateDetail: "1박 2일",
     placeText: "미정",
     placeDetail: "후보지 투표 중",
     dues: {
@@ -38,7 +48,7 @@ const DATA = {
       monthLabel: "12월분",
       rule: "2026년 12월부터 매월 10만 원씩"
     },
-    voteDeadline: "12월 1일(화)까지"
+    voteDeadline: "추후 공지"
   },
 
   // confirmed: true = 확정(공지 확인 완료) 8팀 / false = 미정(회신 대기) 8팀
@@ -66,9 +76,22 @@ const DATA = {
     {
       id: "n0",
       date: "2026-11-29",
-      title: "참여팀 확정·미정 현황과 회비 규정 안내",
+      title: "여행 날짜 확정 — 2027년 3월 6일(토) ~ 3월 7일(일)",
       tag: "중요",
       pinned: true,
+      body:
+"여행 날짜가 확정되었습니다.\n\n" +
+"• 일정: 2027년 3월 6일(토) ~ 3월 7일(일) · 1박 2일\n" +
+"• 장소: 미정 — 아래 [투표] 메뉴에서 숙소 후보 투표를 진행합니다.\n" +
+"• 참여: 확정 8팀 · 미정 8팀(회신 오는 대로 확정으로 바꿔 올립니다)\n" +
+"• 회비: 2026년 12월부터 매월 10만 원씩\n\n" +
+"투표·게시판·준비물 체크는 이제 가족 모두가 한곳에서 함께 보고 쓸 수 있습니다."
+    },
+    {
+      id: "n1",
+      date: "2026-11-29",
+      title: "참여팀 확정·미정 현황과 회비 규정 안내",
+      tag: "중요",
       body:
 "참여팀 현황과 회비 기준을 정리해 공지드립니다.\n\n" +
 "• 확정(공지 확인 완료) 8팀: 기병이네 · 애경이네 · 문희네 · 경민이네 · 에스라네 · 야베스네 · 성이 · 수민이\n" +
@@ -77,7 +100,7 @@ const DATA = {
 "[참여자] 메뉴에서 확정·미정 현황을, [회비] 메뉴에서 입금·사용 내역을 확인하실 수 있습니다."
     },
     {
-      id: "n1",
+      id: "n2",
       date: "2026-11-29",
       title: "회비 1차 입금 현황 공유",
       tag: "안내",
@@ -89,27 +112,27 @@ const DATA = {
 "입금했는데 반영이 안 되어 있으면 게시판에 남겨 주세요."
     },
     {
-      id: "n2",
+      id: "n3",
       date: "2026-11-28",
-      title: "장소·일정 투표 참여 부탁드려요",
+      title: "숙소 후보 투표 참여 부탁드려요",
       tag: "중요",
       body:
-"여행 날짜와 장소를 정하려고 합니다. 아래 [투표] 메뉴에서 한 팀당 한 번씩 투표해 주세요.\n\n" +
-"• 희망 날짜: 12월 19~20일 / 12월 26~27일 / 1월 9~10일 / 1월 16~17일\n" +
+"날짜는 2027년 3월 6일(토) ~ 7일(일)로 확정됐고, 이제 장소를 정합니다.\n" +
+"아래 [투표] 메뉴에서 우리 팀 이름을 고른 뒤 한 곳에 투표해 주세요.\n\n" +
 "• 장소 후보: 가평 풀빌라 / 양평 펜션 / 강화도 독채 / 춘천 펜션\n" +
-"• 마감: 12월 1일(화)까지\n\n" +
+"• 표는 가족 모두가 한 화면에서 함께 봅니다. (같은 항목을 다시 누르면 취소)\n\n" +
 "가장 많은 표를 받은 후보로 예약을 진행하고, 확정되면 다시 공지드릴게요."
     },
     {
-      id: "n3",
+      id: "n4",
       date: "2026-11-26",
       title: "친척 여행 안내 공지 완료",
       tag: "중요",
       body:
-"이번 겨울 친척 여행 준비 공지입니다.\n\n" +
+"이번 봄 친척 여행 준비 공지입니다.\n\n" +
 "• 대상: 확정 8팀 (기병이네 · 애경이네 · 문희네 · 경민이네 · 에스라네 · 야베스네 · 성이 · 수민이)\n" +
 "• 미정 8팀은 회신이 오는 대로 확정으로 안내드릴게요.\n" +
-"• 일정·장소: 투표로 정한 뒤 다시 공지드릴게요.\n" +
+"• 일정: 2027년 3월 6일(토) ~ 3월 7일(일) · 장소는 투표로 정한 뒤 다시 공지드릴게요.\n" +
 "• 회비: 2026년 12월부터 매월 10만 원씩이며, [회비] 메뉴에서 입금·사용 내역을 확인할 수 있습니다.\n" +
 "• 궁금한 점은 [게시판]에 남겨 주세요."
     }
@@ -130,7 +153,7 @@ const DATA = {
     {
       day: 1,
       title: "1일차",
-      date: "날짜 미정",
+      date: "2027년 3월 6일(토)",
       items: [
         { time: "10:00", title: "집결 및 출발", note: "장소가 정해지면 집결지 공지" },
         { time: "12:30", title: "점심 식사", note: "근처 식당 리스트 정리 중" },
@@ -143,7 +166,7 @@ const DATA = {
     {
       day: 2,
       title: "2일차",
-      date: "날짜 미정",
+      date: "2027년 3월 7일(일)",
       items: [
         { time: "08:00", title: "아침 식사", note: "간단식으로 준비 예정" },
         { time: "10:00", title: "근교 나들이", note: "액티비티는 투표 후 결정" },
@@ -174,43 +197,23 @@ const DATA = {
     { date: "2026-11-26", item: "준비물·간식 사전 구입", amount: 12900, note: "에스라네 선결제" }
   ],
 
+  // 표는 RTDB에서 실시간으로 집계합니다. (options[].votes 는 더 이상 쓰지 않음)
   polls: [
     {
       id: "place",
       title: "여행 장소 후보",
       desc: "숙소 후보 4곳입니다. 마음에 드는 곳 한 곳을 골라 주세요.",
-      deadline: "12월 1일(화)까지",
+      deadline: "추후 공지",
       options: [
-        { id: "gapyeong", label: "가평 풀빌라", note: "예약금 결제됨 · 단체 바비큐 가능", votes: 3 },
-        { id: "yangpyeong", label: "양평 펜션", note: "강변 뷰 · 주차 넉넉함", votes: 2 },
-        { id: "ganghwa", label: "강화도 독채", note: "조용한 독채 · 이동 시간 김", votes: 1 },
-        { id: "chuncheon", label: "춘천 펜션", note: "호수 근처 · 겨울 액티비티", votes: 1 }
-      ]
-    },
-    {
-      id: "date",
-      title: "희망 날짜",
-      desc: "가족 모두가 참석할 수 있는 주말을 골라 주세요.",
-      deadline: "12월 1일(화)까지",
-      options: [
-        { id: "d1219", label: "12월 19일(토) ~ 20일(일)", note: "크리스마스 전 주말", votes: 3 },
-        { id: "d1226", label: "12월 26일(토) ~ 27일(일)", note: "연말 분위기", votes: 2 },
-        { id: "d0109", label: "1월 9일(토) ~ 10일(일)", note: "새해 첫 여행", votes: 2 },
-        { id: "d0116", label: "1월 16일(토) ~ 17일(일)", note: "늦은 일정", votes: 1 }
-      ]
-    },
-    {
-      id: "length",
-      title: "여행 기간",
-      desc: "1박 2일과 2박 3일 중 어느 쪽이 좋으신가요?",
-      deadline: "12월 1일(화)까지",
-      options: [
-        { id: "1n2d", label: "1박 2일", note: "부담 없이 다녀오기", votes: 5 },
-        { id: "2n3d", label: "2박 3일", note: "여유 있게 머물기", votes: 2 }
+        { id: "gapyeong", label: "가평 풀빌라", note: "예약금 결제됨 · 단체 바비큐 가능" },
+        { id: "yangpyeong", label: "양평 펜션", note: "강변 뷰 · 주차 넉넉함" },
+        { id: "ganghwa", label: "강화도 독채", note: "조용한 독채 · 이동 시간 김" },
+        { id: "chuncheon", label: "춘천 펜션", note: "호수 근처 · 겨울 액티비티" }
       ]
     }
   ],
 
+  // 게시판이 비어 있을 때 한 번만 올리는 인사 글
   boardSeed: [
     {
       id: "seed1",
@@ -263,6 +266,12 @@ function uid() {
   return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
+async function sha256Hex(text) {
+  const enc = new TextEncoder().encode(text);
+  const buf = await crypto.subtle.digest("SHA-256", enc);
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /* localStorage 안전 래퍼 (사생활 보호 모드 등에서도 죽지 않게) */
 const store = {
   get(key, fallback) {
@@ -280,8 +289,232 @@ const store = {
   }
 };
 
+function teamById(id) { return DATA.teams.find((t) => t.id === id) || null; }
+
+/* 내 팀 (이 기기 기준) */
+const me = {
+  id: store.get("team", ""),
+  get name() { const t = teamById(this.id); return t ? t.name : ""; },
+  setId(id) { this.id = id; store.set("team", id); }
+};
+
 /* ─────────────────────────────────────────────────────────
-   ④ 회비 계산
+   ④ Firebase Auth (이메일/비밀번호 · REST)
+   계정 비밀번호는 코드에 넣지 않고, 이 기기에서 한 번만 로그인합니다.
+   ───────────────────────────────────────────────────────── */
+const auth = { idToken: "", refreshToken: "", expiresAt: 0, email: "" };
+
+function authLoad() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CONFIG.db.authStoreKey) || "{}");
+    auth.refreshToken = typeof saved.refreshToken === "string" ? saved.refreshToken : "";
+    auth.idToken = typeof saved.idToken === "string" ? saved.idToken : "";
+    auth.expiresAt = Number(saved.expiresAt) || 0;
+    auth.email = typeof saved.email === "string" ? saved.email : "";
+  } catch (e) { /* 무시 */ }
+}
+
+function authSave() {
+  try {
+    localStorage.setItem(CONFIG.db.authStoreKey, JSON.stringify({
+      refreshToken: auth.refreshToken, idToken: auth.idToken,
+      expiresAt: auth.expiresAt, email: auth.email
+    }));
+  } catch (e) { /* 무시 */ }
+}
+
+function authClear() {
+  auth.idToken = ""; auth.refreshToken = ""; auth.expiresAt = 0; auth.email = "";
+  try { localStorage.removeItem(CONFIG.db.authStoreKey); } catch (e) {}
+}
+
+async function authSignIn(email, password) {
+  const res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + encodeURIComponent(CONFIG.db.apiKey), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, returnSecureToken: true })
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const code = (out && out.error && out.error.message) || ("HTTP " + res.status);
+    throw Object.assign(new Error(code), { code });
+  }
+  auth.idToken = out.idToken;
+  auth.refreshToken = out.refreshToken;
+  auth.expiresAt = Date.now() + (Number(out.expiresIn) || 3600) * 1000;
+  auth.email = out.email || email;
+  authSave();
+  return auth.email;
+}
+
+async function authRefresh() {
+  if (!auth.refreshToken) throw Object.assign(new Error("auth-required"), { code: "auth-required" });
+  const res = await fetch("https://securetoken.googleapis.com/v1/token?key=" + encodeURIComponent(CONFIG.db.apiKey), {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(auth.refreshToken)
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    authClear();
+    throw Object.assign(new Error("auth-required"), { code: "auth-required" });
+  }
+  auth.idToken = out.id_token;
+  auth.refreshToken = out.refresh_token || auth.refreshToken;
+  auth.expiresAt = Date.now() + (Number(out.expires_in) || 3600) * 1000;
+  authSave();
+  return auth.idToken;
+}
+
+async function authToken(force) {
+  if (!force && auth.idToken && Date.now() < auth.expiresAt - 5 * 60 * 1000) return auth.idToken;
+  return authRefresh();
+}
+
+function authUrl(url, token) {
+  return url + (url.indexOf("?") === -1 ? "?" : "&") + "auth=" + encodeURIComponent(token);
+}
+
+/* ─────────────────────────────────────────────────────────
+   ⑤ 가족 공유 저장소 (Firebase RTDB · REST)
+   경로: /office_fam_7x9k2m4p8q/family_trip_2027
+     votes/{pollId}/{teamId} = optionId
+     board/{postId} = { author, teamId, title, body, ts, comments/{cid} }
+     checklist/{itemId}/{teamId} = ts
+   ───────────────────────────────────────────────────────── */
+const db = {
+  state: { votes: {}, board: {}, checklist: {}, connected: false, loading: false },
+  _timer: null,
+  _es: null,
+
+  base() { return (CONFIG.db.url || "").replace(/\/+$/, "") + CONFIG.db.root; },
+
+  async fetchJson(path, opts) {
+    const token = await authToken().catch(() => "");
+    const url = token ? authUrl(this.base() + path, token) : this.base() + path;
+    return fetch(url, Object.assign({ cache: "no-store" }, opts || {}));
+  },
+
+  async readAll() {
+    this.state.loading = true;
+    renderSyncBar();
+    try {
+      const res = await this.fetchJson(".json");
+      if (!res.ok) throw Object.assign(new Error("HTTP " + res.status), { status: res.status });
+      const data = (await res.json()) || {};
+      this.state.votes = data.votes || {};
+      this.state.board = data.board || {};
+      this.state.checklist = data.checklist || {};
+      return true;
+    } catch (e) {
+      this.state.connected = false;
+      this.lastError = e;
+      return false;
+    } finally {
+      this.state.loading = false;
+    }
+  },
+
+  async put(path, value) {
+    const res = await this.fetchJson(path, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value)
+    });
+    if (!res.ok) throw Object.assign(new Error("HTTP " + res.status), { status: res.status });
+    return res.json().catch(() => null);
+  },
+
+  async remove(path) {
+    const res = await this.fetchJson(path, { method: "DELETE" });
+    if (!res.ok) throw Object.assign(new Error("HTTP " + res.status), { status: res.status });
+  },
+
+  async connect() {
+    if (!auth.refreshToken) { renderSyncBar(); return false; }
+    const ok = await this.readAll();
+    if (!ok) {
+      if (this.lastError && (this.lastError.status === 401 || this.lastError.status === 403)) {
+        authClear();
+        openAuthCard("가족 계정 로그인이 만료됐어요. 다시 로그인해 주세요.");
+      }
+      this.state.connected = false;
+      renderSyncBar();
+      return false;
+    }
+    this.state.connected = true;
+    await this.ensureSeed();
+    renderAll();
+    this.startLive();
+    return true;
+  },
+
+  async ensureSeed() {
+    try {
+      if (this.state.board && Object.keys(this.state.board).length) return;
+      const seeded = await this.fetchJson("/meta/seeded.json");
+      const val = await seeded.json().catch(() => null);
+      if (val) return;
+      for (const p of DATA.boardSeed) {
+        const post = { author: p.author, title: p.title, body: p.body, ts: p.ts, comments: {} };
+        (p.comments || []).forEach((c) => { post.comments[uid()] = { author: c.author, body: c.body, ts: c.ts }; });
+        await this.put("/board/" + uid() + ".json", post);
+      }
+      await this.put("/meta/seeded.json", true);
+      await this.readAll();
+    } catch (e) { /* 시드는 실패해도 글쓰기는 계속 */ }
+  },
+
+  startLive() {
+    this.stopLive();
+    if (typeof EventSource === "undefined") { this.startPolling(); return; }
+    let url;
+    authToken().then((token) => {
+      url = authUrl(this.base() + ".json", token);
+      try {
+        const es = new EventSource(url);
+        this._es = es;
+        const refresh = () => {
+          this.readAll().then((ok) => { if (ok) { this.state.connected = true; renderAll(); renderSyncBar(); } });
+        };
+        es.addEventListener("put", refresh);
+        es.addEventListener("patch", refresh);
+        es.onopen = () => {
+          this.state.connected = true;
+          if (this._timer) { clearInterval(this._timer); this._timer = null; }
+          renderSyncBar();
+        };
+        es.onerror = () => {
+          if (this._es !== es) return;
+          if (es.readyState === 2 || Date.now() >= auth.expiresAt - 60 * 1000) {
+            try { es.close(); } catch (e) {}
+            this._es = null;
+            authRefresh().catch(() => {}).then(() => this.startLive());
+          }
+          this.startPolling();
+        };
+      } catch (e) {
+        this.startPolling();
+      }
+    }).catch(() => this.startPolling());
+  },
+
+  startPolling() {
+    if (this._timer) return;
+    this._timer = setInterval(() => {
+      this.readAll().then((ok) => {
+        if (ok) { this.state.connected = true; renderAll(); }
+        renderSyncBar();
+      });
+    }, CONFIG.db.pollMs);
+  },
+
+  stopLive() {
+    if (this._es) { try { this._es.close(); } catch (e) {} this._es = null; }
+    if (this._timer) { clearInterval(this._timer); this._timer = null; }
+  }
+};
+
+/* ─────────────────────────────────────────────────────────
+   ⑥ 회비 계산
    ───────────────────────────────────────────────────────── */
 function duesSummary() {
   const confirmed = DATA.teams.filter((t) => t.confirmed);
@@ -300,20 +533,19 @@ function duesSummary() {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑤ 홈
+   ⑦ 홈
    ───────────────────────────────────────────────────────── */
 function renderHome() {
   const d = duesSummary();
   const pinned = DATA.notices.find((n) => n.pinned) || DATA.notices[0];
   const confirmed = DATA.teams.filter((t) => t.confirmed);
-  const teamChips = confirmed.map((t) => `<span>${escapeHtml(t.name)}</span>`).join("");
 
   $("#home-summary").innerHTML = `
     <article class="summary-card">
       <p class="summary-label">🗓️ 날짜 · 시간</p>
       <p class="summary-value">${escapeHtml(DATA.trip.dateText)} <small>(${escapeHtml(DATA.trip.dateDetail)})</small></p>
-      <p class="summary-detail">가족 모두의 일정이 맞는 주말로 정할 예정이에요.</p>
-      <a class="summary-link" href="#vote" data-nav="vote">희망 날짜 투표하기 →</a>
+      <p class="summary-detail">여행 날짜가 확정됐어요. 이제 장소를 정합니다.</p>
+      <a class="summary-link" href="#vote" data-nav="vote">장소 투표하기 →</a>
     </article>
 
     <article class="summary-card">
@@ -326,7 +558,6 @@ function renderHome() {
     <article class="summary-card">
       <p class="summary-label">👥 참여자</p>
       <p class="summary-value">확정 ${d.teamCount}팀 <small>· 미정 ${d.pendingCount}팀</small></p>
-      <div class="team-name-list">${teamChips}</div>
       <p class="summary-detail">미정 ${d.pendingCount}팀은 회신을 기다리고 있어요.</p>
       <a class="summary-link" href="#members" data-nav="members">참여자 보기 →</a>
     </article>
@@ -360,7 +591,7 @@ function renderHome() {
     { nav: "plan", emoji: "🗓️", title: "여행 계획", sub: "일자별 타임라인" },
     { nav: "members", emoji: "👨‍👩‍👧‍👦", title: "참여자", sub: "확정 8 · 미정 8" },
     { nav: "dues", emoji: "💰", title: "회비", sub: "입금 · 사용내역" },
-    { nav: "vote", emoji: "🗳️", title: "투표", sub: "날짜 · 장소 정하기" },
+    { nav: "vote", emoji: "🗳️", title: "투표", sub: "장소 정하기" },
     { nav: "board", emoji: "💬", title: "게시판", sub: "이야기 나누기" }
   ];
   $("#home-quick").innerHTML = quick.map((q) => `
@@ -372,7 +603,7 @@ function renderHome() {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑥ 공지 + 준비물 체크리스트
+   ⑧ 공지 + 준비물 체크리스트 (가족 공유)
    ───────────────────────────────────────────────────────── */
 function renderNotices() {
   $("#notice-list").innerHTML = DATA.notices.map((n, i) => `
@@ -392,31 +623,58 @@ function renderNotices() {
   `).join("");
 }
 
+function checkedBy(itemId) {
+  const v = db.state.checklist && db.state.checklist[itemId];
+  return v && typeof v === "object" ? Object.keys(v) : [];
+}
+
 function renderChecklist() {
-  const checked = store.get("checklist", {});
-  $("#checklist").innerHTML = DATA.checklist.map((c) => `
-    <li>
-      <label class="check-item">
-        <input type="checkbox" data-check="${c.id}" ${checked[c.id] ? "checked" : ""}>
-        <span class="check-box" aria-hidden="true"></span>
-        <span class="check-text">${escapeHtml(c.label)}</span>
-      </label>
-    </li>
-  `).join("");
+  const myId = me.id;
+  $("#checklist").innerHTML = DATA.checklist.map((c) => {
+    const ids = checkedBy(c.id);
+    const mine = myId && ids.indexOf(myId) !== -1;
+    const names = ids.map((id) => (teamById(id) || {}).name || "?").join(", ");
+    return `
+      <li>
+        <label class="check-item">
+          <input type="checkbox" data-check="${c.id}" ${mine ? "checked" : ""} ${myId ? "" : "disabled"}>
+          <span class="check-box" aria-hidden="true"></span>
+          <span class="check-text">${escapeHtml(c.label)}</span>
+          <span class="check-count" title="${escapeHtml(names)}">${ids.length ? ids.length + "팀" : ""}</span>
+        </label>
+      </li>
+    `;
+  }).join("");
   updateChecklistProgress();
 }
 
 function updateChecklistProgress() {
-  const checked = store.get("checklist", {});
   const total = DATA.checklist.length;
-  const done = DATA.checklist.filter((c) => checked[c.id]).length;
+  const done = DATA.checklist.filter((c) => checkedBy(c.id).length > 0).length;
   const pct = total ? Math.round((done / total) * 100) : 0;
   $("#checklist-counter").textContent = `${done} / ${total}`;
   $("#checklist-progress").style.width = pct + "%";
 }
 
+async function toggleCheck(itemId, on) {
+  if (!me.id) { toast("먼저 위쪽에서 '우리 팀'을 골라 주세요."); renderChecklist(); return; }
+  if (!db.state.connected) { toast("가족 공유가 꺼져 있어 저장하지 못했어요."); renderChecklist(); return; }
+  try {
+    if (on) await db.put("/checklist/" + itemId + "/" + me.id + ".json", Date.now());
+    else await db.remove("/checklist/" + itemId + "/" + me.id + ".json");
+    db.state.checklist = db.state.checklist || {};
+    db.state.checklist[itemId] = db.state.checklist[itemId] || {};
+    if (on) db.state.checklist[itemId][me.id] = Date.now();
+    else delete db.state.checklist[itemId][me.id];
+    renderChecklist();
+  } catch (e) {
+    toast("저장하지 못했어요. 잠시 뒤 다시 해 주세요.");
+    renderChecklist();
+  }
+}
+
 /* ─────────────────────────────────────────────────────────
-   ⑦ 여행 계획
+   ⑨ 여행 계획
    ───────────────────────────────────────────────────────── */
 function renderPlan() {
   $("#plan-days").innerHTML = DATA.plan.map((day) => `
@@ -457,7 +715,7 @@ function renderPlan() {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑧ 참여자
+   ⑩ 참여자
    ───────────────────────────────────────────────────────── */
 function renderMembers() {
   const confirmed = DATA.teams.filter((t) => t.confirmed);
@@ -520,7 +778,7 @@ function renderMembers() {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑨ 회비
+   ⑪ 회비
    ───────────────────────────────────────────────────────── */
 function renderDues() {
   const d = duesSummary();
@@ -575,24 +833,33 @@ function renderDues() {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑩ 투표
+   ⑫ 투표 (가족 공유 — 팀별 1표)
    ───────────────────────────────────────────────────────── */
-function getVotes() {
-  const v = store.get("votes", {});
-  return (v && typeof v === "object") ? v : {};
+function pollTally(poll, votes) {
+  const counts = {};
+  poll.options.forEach((o) => { counts[o.id] = 0; });
+  const v = votes && typeof votes === "object" ? votes : {};
+  Object.keys(v).forEach((teamId) => {
+    const opt = v[teamId];
+    if (counts[opt] === undefined) counts[opt] = 0;
+    counts[opt] += 1;
+  });
+  const total = Object.keys(votes || {}).length;
+  return { counts, total };
 }
 
 function renderPolls() {
-  const myVotes = getVotes();
+  const myId = me.id;
+  const votesAll = db.state.votes || {};
 
   $("#poll-wrap").innerHTML = DATA.polls.map((poll) => {
-    const myChoice = myVotes[poll.id] || null;
-    const baseTotal = poll.options.reduce((s, o) => s + (o.votes || 0), 0);
-    const total = baseTotal + (myChoice ? 1 : 0);
+    const votes = (votesAll[poll.id] && typeof votesAll[poll.id] === "object") ? votesAll[poll.id] : {};
+    const { counts, total } = pollTally(poll, votes);
+    const myChoice = myId ? votes[myId] || null : null;
     const chosenLabel = myChoice ? (poll.options.find((o) => o.id === myChoice) || {}).label : "";
 
     const optionsHtml = poll.options.map((o) => {
-      const count = (o.votes || 0) + (myChoice === o.id ? 1 : 0);
+      const count = counts[o.id] || 0;
       const pct = total ? Math.round((count / total) * 100) : 0;
       const isMine = myChoice === o.id;
       return `
@@ -622,11 +889,13 @@ function renderPolls() {
         <p class="poll-desc">${escapeHtml(poll.desc)}</p>
         <div class="poll-meta">
           <span>🗓️ 마감 ${escapeHtml(poll.deadline)}</span>
-          <span>👥 총 ${total}표</span>
+          <span>👥 ${total}팀 투표</span>
         </div>
         <div class="poll-options">${optionsHtml}</div>
         <div class="poll-foot">
-          <span class="vote-mine">${myChoice ? "내 선택: " + escapeHtml(chosenLabel) : "항목을 누르면 투표됩니다"}</span>
+          <span class="vote-mine">${myId
+            ? (myChoice ? "우리 팀(" + escapeHtml(me.name) + ") 선택: " + escapeHtml(chosenLabel) : "항목을 누르면 우리 팀 표로 들어갑니다")
+            : "위쪽에서 '우리 팀'을 먼저 골라 주세요"}</span>
           ${myChoice ? `<button class="btn-mini" type="button" data-reset="${poll.id}">투표 취소</button>` : ""}
         </div>
       </section>
@@ -634,48 +903,62 @@ function renderPolls() {
   }).join("");
 }
 
-function castVote(pollId, optionId) {
-  const votes = getVotes();
-  if (votes[pollId] === optionId) {
-    delete votes[pollId];          // 같은 항목을 다시 누르면 취소
-  } else {
-    votes[pollId] = optionId;
+async function castVote(pollId, optionId) {
+  if (!me.id) { toast("먼저 위쪽에서 '우리 팀'을 골라 주세요."); return; }
+  if (!db.state.connected) { toast("가족 공유가 꺼져 있어 투표를 저장하지 못했어요."); return; }
+  const poll = db.state.votes && db.state.votes[pollId] ? db.state.votes[pollId] : {};
+  const same = poll[me.id] === optionId;
+  try {
+    if (same) await db.remove("/votes/" + pollId + "/" + me.id + ".json");
+    else await db.put("/votes/" + pollId + "/" + me.id + ".json", optionId);
+    db.state.votes = db.state.votes || {};
+    db.state.votes[pollId] = db.state.votes[pollId] || {};
+    if (same) delete db.state.votes[pollId][me.id];
+    else db.state.votes[pollId][me.id] = optionId;
+    renderPolls();
+  } catch (e) {
+    toast("투표를 저장하지 못했어요. 잠시 뒤 다시 해 주세요.");
   }
-  store.set("votes", votes);
-  renderPolls();
 }
 
-function resetVote(pollId) {
-  const votes = getVotes();
-  delete votes[pollId];
-  store.set("votes", votes);
-  renderPolls();
+async function resetVote(pollId) {
+  if (!me.id) return;
+  try {
+    await db.remove("/votes/" + pollId + "/" + me.id + ".json");
+    if (db.state.votes && db.state.votes[pollId]) delete db.state.votes[pollId][me.id];
+    renderPolls();
+  } catch (e) {
+    toast("취소하지 못했어요. 잠시 뒤 다시 해 주세요.");
+  }
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑪ 게시판
+   ⑬ 게시판 (가족 공유)
    ───────────────────────────────────────────────────────── */
-function getPosts() {
-  const saved = store.get("posts", null);
-  if (Array.isArray(saved)) return saved;
-  const seed = DATA.boardSeed.map((p) => ({ ...p, comments: p.comments.slice() }));
-  store.set("posts", seed);
-  return seed;
+function postsArray() {
+  const board = db.state.board || {};
+  return Object.keys(board).map((id) => Object.assign({ id }, board[id]))
+    .filter((p) => p && (p.title || p.body))
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0));
 }
 
-function savePosts(posts) { store.set("posts", posts); }
-
 function renderPosts() {
-  const posts = getPosts().slice().sort((a, b) => b.ts - a.ts);
+  const posts = postsArray();
   const list = $("#post-list");
 
+  if (!db.state.connected && !posts.length) {
+    list.innerHTML = `<p class="empty">가족 공유가 꺼져 있어 글을 불러오지 못했어요. 위쪽 <b>가족 계정 로그인</b>을 하면 가족 모두의 글이 보입니다.</p>`;
+    return;
+  }
   if (!posts.length) {
     list.innerHTML = `<p class="empty">아직 글이 없습니다. 첫 글을 남겨 주세요!</p>`;
     return;
   }
 
   list.innerHTML = posts.map((p) => {
-    const comments = p.comments || [];
+    const comments = p.comments && typeof p.comments === "object"
+      ? Object.keys(p.comments).map((id) => Object.assign({ id }, p.comments[id])).sort((a, b) => (a.ts || 0) - (b.ts || 0))
+      : [];
     return `
       <article class="post" data-post="${p.id}">
         <div class="post-head">
@@ -706,7 +989,7 @@ function renderPosts() {
         ` : ""}
 
         <form class="comment-form" data-comment-form="${p.id}">
-          <input class="input" type="text" name="author" list="team-names" placeholder="이름" maxlength="20" required>
+          <input class="input" type="text" name="author" list="team-names" placeholder="이름" maxlength="20" required value="${escapeHtml(me.name)}">
           <input class="input" type="text" name="body" placeholder="댓글을 남겨 주세요" maxlength="300" required>
           <button class="btn-mini" type="submit">등록</button>
         </form>
@@ -715,27 +998,45 @@ function renderPosts() {
   }).join("");
 }
 
-function addPost(author, title, body) {
-  const posts = getPosts();
-  posts.unshift({ id: uid(), author, title, body, ts: Date.now(), comments: [] });
-  savePosts(posts);
-  renderPosts();
+async function addPost(author, title, body) {
+  if (!db.state.connected) { toast("가족 공유가 꺼져 있어 글을 올리지 못했어요."); return false; }
+  const post = { author, teamId: me.id || "", title, body, ts: Date.now(), comments: {} };
+  try {
+    const id = uid();
+    await db.put("/board/" + id + ".json", post);
+    db.state.board = db.state.board || {};
+    db.state.board[id] = post;
+    renderPosts();
+    return true;
+  } catch (e) {
+    toast("글을 올리지 못했어요. 잠시 뒤 다시 해 주세요.");
+    return false;
+  }
 }
 
-function addComment(postId, author, body) {
-  const posts = getPosts();
-  const post = posts.find((p) => p.id === postId);
-  if (!post) return;
-  post.comments = post.comments || [];
-  post.comments.push({ id: uid(), author, body, ts: Date.now() });
-  savePosts(posts);
-  renderPosts();
+async function addComment(postId, author, body) {
+  if (!db.state.connected) { toast("가족 공유가 꺼져 있어 댓글을 남기지 못했어요."); return; }
+  const comment = { author, body, ts: Date.now() };
+  try {
+    const cid = uid();
+    await db.put("/board/" + postId + "/comments/" + cid + ".json", comment);
+    const p = db.state.board && db.state.board[postId];
+    if (p) { p.comments = p.comments || {}; p.comments[cid] = comment; }
+    renderPosts();
+  } catch (e) {
+    toast("댓글을 남기지 못했어요. 잠시 뒤 다시 해 주세요.");
+  }
 }
 
-function deletePost(postId) {
-  if (!window.confirm("이 글을 삭제할까요? 삭제하면 되돌릴 수 없습니다.")) return;
-  savePosts(getPosts().filter((p) => p.id !== postId));
-  renderPosts();
+async function deletePost(postId) {
+  if (!window.confirm("이 글을 삭제할까요? 삭제하면 가족 모두에게서 사라지고 되돌릴 수 없습니다.")) return;
+  try {
+    await db.remove("/board/" + postId + ".json");
+    if (db.state.board) delete db.state.board[postId];
+    renderPosts();
+  } catch (e) {
+    toast("삭제하지 못했어요. 잠시 뒤 다시 해 주세요.");
+  }
 }
 
 function initBoardForm() {
@@ -751,6 +1052,7 @@ function initBoardForm() {
     `</optgroup><optgroup label="미정 ${pendingCount}팀">` +
     DATA.teams.filter((t) => !t.confirmed).map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join("") +
     `</optgroup><option value="__custom">직접 입력</option>`;
+  if (me.name) authorSelect.value = me.name;
 
   authorSelect.addEventListener("change", () => {
     const isCustom = authorSelect.value === "__custom";
@@ -758,7 +1060,7 @@ function initBoardForm() {
     if (isCustom) customInput.focus();
   });
 
-  $("#post-form").addEventListener("submit", (e) => {
+  $("#post-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const author = authorSelect.value === "__custom"
       ? customInput.value.trim()
@@ -769,19 +1071,122 @@ function initBoardForm() {
     if (!author) { customInput.focus(); customInput.reportValidity(); return; }
     if (!title || !body) return;
 
-    addPost(author, title, body);
+    const submitBtn = $("#post-form button[type=submit]");
+    if (submitBtn) submitBtn.disabled = true;
+    const ok = await addPost(author, title, body);
+    if (submitBtn) submitBtn.disabled = false;
+    if (!ok) return;
+
     $("#post-title").value = "";
     $("#post-body").value = "";
-    if (authorSelect.value === "__custom" && customInput.value.trim()) {
-      // 직접 입력한 이름은 남겨 두어 연속 작성이 편하도록
-      customInput.value = "";
-    }
+    if (authorSelect.value === "__custom") customInput.value = "";
     $("#post-list").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑫ 라우팅 · 이벤트
+   ⑭ 내 팀 · 공유 상태 표시줄
+   ───────────────────────────────────────────────────────── */
+function initTeamPicker() {
+  const sel = $("#my-team");
+  sel.innerHTML = `<option value="">— 우리 팀 선택 —</option>` +
+    DATA.teams.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}${t.confirmed ? "" : " (미정)"}</option>`).join("");
+  sel.value = me.id || "";
+  sel.addEventListener("change", () => {
+    me.setId(sel.value);
+    renderChecklist();
+    renderPolls();
+    renderPosts();
+  });
+}
+
+function renderSyncBar() {
+  const badge = $("#conn-badge");
+  if (!badge) return;
+  let cls = "conn", text = "";
+  if (db.state.loading) { text = "🔄 가족 공유 불러오는 중…"; }
+  else if (db.state.connected) { cls += " online"; text = "🟢 가족 공유 중 — 표·글이 모두에게 함께 보여요"; }
+  else if (auth.refreshToken) { text = "🟠 공유 연결 확인 중…"; }
+  else { cls += " offline"; text = "⚪ 내 기기에서만 보기 (가족 공유 꺼짐)"; }
+  badge.className = cls;
+  badge.textContent = text;
+
+  const loginBtn = $("#login-btn");
+  const logoutBtn = $("#logout-btn");
+  if (loginBtn) loginBtn.hidden = !!auth.refreshToken;
+  if (logoutBtn) logoutBtn.hidden = !auth.refreshToken;
+  const bar = $("#syncbar");
+  if (bar) bar.classList.toggle("is-offline", !db.state.connected);
+}
+
+function toast(message) {
+  const el = $("#toast");
+  if (!el) { return; }
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.hidden = true; }, 3200);
+}
+
+/* ─────────────────────────────────────────────────────────
+   ⑮ 가족 계정 로그인 카드
+   ───────────────────────────────────────────────────────── */
+function openAuthCard(message) {
+  const card = $("#auth");
+  if (!card) return;
+  card.hidden = false;
+  document.body.style.overflow = "hidden";
+  const err = $("#auth-error");
+  if (err) { err.textContent = message || ""; err.hidden = !message; }
+  setTimeout(() => { const f = $("#auth-email"); if (f) f.focus(); }, 60);
+}
+
+function closeAuthCard() {
+  const card = $("#auth");
+  if (card) card.hidden = true;
+  if (!CONFIG.gate) document.body.style.overflow = "";
+  document.body.style.overflow = "";
+}
+
+function initAuthCard() {
+  $("#auth-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = ($("#auth-email").value || "").trim();
+    const pw = $("#auth-pw").value || "";
+    const err = $("#auth-error");
+    if (!email || !pw) { err.textContent = "이메일과 비밀번호를 넣어 주세요."; err.hidden = false; return; }
+    err.textContent = "로그인 중…"; err.hidden = false;
+    try {
+      await authSignIn(email, pw);
+      $("#auth-pw").value = "";
+      closeAuthCard();
+      renderSyncBar();
+      await db.connect();
+      toast("가족 공유를 켰어요. 이제 가족 모두의 표와 글이 함께 보입니다.");
+    } catch (e2) {
+      const code = String((e2 && e2.code) || "");
+      err.textContent = /INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(code)
+        ? "이메일이나 비밀번호가 맞지 않아요."
+        : /TOO_MANY_ATTEMPTS/.test(code) ? "시도가 너무 많아요. 잠시 뒤 다시 해 주세요."
+        : "로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+      err.hidden = false;
+    }
+  });
+
+  $("#auth-skip").addEventListener("click", () => { closeAuthCard(); renderSyncBar(); });
+  $("#login-btn").addEventListener("click", () => openAuthCard(""));
+  $("#logout-btn").addEventListener("click", () => {
+    authClear();
+    db.stopLive();
+    db.state.connected = false;
+    renderSyncBar();
+    renderChecklist(); renderPolls(); renderPosts();
+    toast("로그아웃했어요. 내 기기에서만 보기로 바뀝니다.");
+  });
+}
+
+/* ─────────────────────────────────────────────────────────
+   ⑯ 라우팅 · 이벤트
    ───────────────────────────────────────────────────────── */
 function showView(name) {
   if (!VIEWS.includes(name)) name = "home";
@@ -811,44 +1216,26 @@ function bindGlobalEvents() {
     if (navEl) {
       e.preventDefault();
       const target = navEl.dataset.nav;
-      if (location.hash !== "#" + target) {
-        history.pushState(null, "", "#" + target);
-      }
+      if (location.hash !== "#" + target) history.pushState(null, "", "#" + target);
       showView(target);
       return;
     }
 
-    // 투표 옵션
     const opt = e.target.closest(".option[data-poll]");
-    if (opt) {
-      castVote(opt.dataset.poll, opt.dataset.option);
-      return;
-    }
+    if (opt) { castVote(opt.dataset.poll, opt.dataset.option); return; }
 
-    // 투표 취소
     const reset = e.target.closest("[data-reset]");
-    if (reset) {
-      resetVote(reset.dataset.reset);
-      return;
-    }
+    if (reset) { resetVote(reset.dataset.reset); return; }
 
-    // 글 삭제
     const del = e.target.closest("[data-del]");
-    if (del) {
-      deletePost(del.dataset.del);
-      return;
-    }
+    if (del) { deletePost(del.dataset.del); return; }
   });
 
-  // 준비물 체크
+  // 준비물 체크 (가족 공유)
   $("#checklist").addEventListener("change", (e) => {
     const box = e.target.closest("[data-check]");
     if (!box) return;
-    const checked = store.get("checklist", {});
-    if (box.checked) checked[box.dataset.check] = true;
-    else delete checked[box.dataset.check];
-    store.set("checklist", checked);
-    updateChecklistProgress();
+    toggleCheck(box.dataset.check, box.checked);
   });
 
   // 댓글 등록 (이벤트 위임)
@@ -862,18 +1249,32 @@ function bindGlobalEvents() {
     addComment(form.dataset.commentForm, author, body);
   });
 
-  // 뒤로 가기 / 앞으로 가기
   window.addEventListener("popstate", () => showView(currentViewFromHash()));
   window.addEventListener("hashchange", () => showView(currentViewFromHash()));
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && db.state.connected && auth.refreshToken) {
+      db.readAll().then((ok) => { if (ok) renderAll(); });
+    }
+  });
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑬ 입장 암호 게이트
+   ⑰ 입장 암호 게이트
    ───────────────────────────────────────────────────────── */
-function initGate() {
-  const gate = $("#gate");
-  if (!gate) return true;   // 게이트 요소가 없으면 통과
+async function checkGate(input) {
+  if (!CONFIG.gate.enabled) return true;
+  if (!window.crypto || !crypto.subtle) {
+    const err = $("#gate-error");
+    if (err) { err.textContent = "보안 연결(https)로 열어 주세요."; err.hidden = false; }
+    return false;
+  }
+  const hash = await sha256Hex(input);
+  return hash === CONFIG.gate.sha256;
+}
 
+async function initGate() {
+  const gate = $("#gate");
+  if (!gate) return true;
   if (!CONFIG.gate.enabled) { gate.hidden = true; return true; }
 
   let passed = false;
@@ -886,33 +1287,37 @@ function initGate() {
   const input = $("#gate-password");
   setTimeout(() => input.focus(), 60);
 
-  $("#gate-form").addEventListener("submit", (e) => {
+  $("#gate-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (input.value === CONFIG.gate.password) {
+    const ok = await checkGate(input.value);
+    if (ok) {
       try { sessionStorage.setItem(CONFIG.gate.storageKey, "1"); } catch (e2) {}
       gate.hidden = true;
       document.body.style.overflow = "";
-      showView(currentViewFromHash());
+      afterGate();
     } else {
       $("#gate-error").hidden = false;
       input.value = "";
       input.focus();
     }
   });
-
   return false;
 }
 
-/* ─────────────────────────────────────────────────────────
-   ⑭ 시작
-   ───────────────────────────────────────────────────────── */
-function init() {
-  // 작성자 이름 자동완성용 datalist
-  const dl = document.createElement("datalist");
-  dl.id = "team-names";
-  dl.innerHTML = DATA.teams.map((t) => `<option value="${escapeHtml(t.name)}"></option>`).join("");
-  document.body.appendChild(dl);
+function afterGate() {
+  showView(currentViewFromHash());
+  if (auth.refreshToken) {
+    db.connect();
+  } else {
+    renderSyncBar();
+    openAuthCard("가족 계정으로 한 번만 로그인하면 투표·글·준비물을 가족 모두가 함께 씁니다.");
+  }
+}
 
+/* ─────────────────────────────────────────────────────────
+   ⑱ 시작
+   ───────────────────────────────────────────────────────── */
+function renderAll() {
   renderHome();
   renderNotices();
   renderChecklist();
@@ -921,13 +1326,33 @@ function init() {
   renderDues();
   renderPolls();
   renderPosts();
+  renderSyncBar();
+}
+
+function init() {
+  // 작성자 이름 자동완성용 datalist
+  const dl = document.createElement("datalist");
+  dl.id = "team-names";
+  dl.innerHTML = DATA.teams.map((t) => `<option value="${escapeHtml(t.name)}"></option>`).join("");
+  document.body.appendChild(dl);
+
+  // 데이터 모델이 바뀌어 예전 기기 저장값은 정리
+  store.remove("votes");
+  store.remove("posts");
+  store.remove("checklist");
+
+  authLoad();
+  initTeamPicker();
+  renderAll();
   initBoardForm();
   bindGlobalEvents();
+  initAuthCard();
 
-  initGate();
-  showView(currentViewFromHash());
+  Promise.resolve(initGate()).then((passed) => {
+    showView(currentViewFromHash());
+    if (passed) afterGate();
+  });
 
-  // 테스트용 표시 (콘솔에서 확인)
   console.log("[가족 여행] 초기화 완료 ·", DATA.teams.length, "팀 /", DATA.polls.length, "개 투표");
 }
 
