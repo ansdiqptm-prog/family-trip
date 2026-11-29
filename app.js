@@ -1252,9 +1252,6 @@ function bindEvents() {
       return;
     }
 
-    const refresh = e.target.closest("#refresh-btn");
-    if (refresh) { db.pull().then((ok) => toast(ok ? "최신 내용으로 새로고침했습니다" : "연결이 끊겨 있어요")); }
-
     const adminBtn = e.target.closest("#admin-btn");
     if (adminBtn) {
       if (isAdmin()) { setAdmin(false); toast("관리자 모드를 잠갔습니다"); }
