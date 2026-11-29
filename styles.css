@@ -332,7 +332,7 @@ img { max-width: 100%; display: block; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .form-row:has(.field-check) { grid-template-columns: 1fr 1fr; align-items: end; }
 .field-check { flex-direction: row; align-items: center; gap: 7px; padding-bottom: 11px; font-size: 13px; color: var(--ink-2); }
-.form-actions { display: flex; justify-content: flex-end; margin-top: 2px; }
+.form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 2px; }
 
 /* ── 참여자 ───────────────────────────────────────────── */
 .attend-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 16px; }
