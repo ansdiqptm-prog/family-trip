@@ -455,7 +455,11 @@ img { max-width: 100%; display: block; }
 .poll-desc { margin-top: 2px; color: var(--ink-2); font-size: 12.5px; }
 .poll-head .badge { flex: none; }
 .poll-meta { margin-top: 7px; color: var(--ink-3); font-size: 11.5px; }
-.poll-meta b { color: var(--accent-dark); font-weight: 800; }
+.poll-lock {
+  display: block; margin-top: 5px;
+  color: var(--accent-dark); font-size: 11.5px; font-weight: 800;
+  letter-spacing: -.01em; word-break: keep-all;
+}
 .device-vote-line {
   display: inline-flex; align-items: center; gap: 3px; margin-top: 7px;
   padding: 3px 10px; border-radius: 999px;

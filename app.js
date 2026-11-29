@@ -708,7 +708,8 @@ function renderVote() {
             </div>
             <span class="badge badge-blue">${totalVotes}팀 참여</span>
           </div>
-          <p class="poll-meta">마감 ${esc(poll.deadline || "추후 공지")} · <b>한 기기당 1표만 투표할 수 있어요 (변경·취소 가능)</b></p>
+          <p class="poll-meta">마감 ${esc(poll.deadline || "추후 공지")}</p>
+          <p class="poll-lock">🔒 한 기기당 1표만 투표할 수 있어요 (변경·취소 가능)</p>
           ${devTeam ? `<p class="device-vote-line" data-device-vote="${esc(poll.id)}">📱 이 기기 표: <b>${esc(devTeamName)}</b>${devOption ? ` · ${esc(devOption.label)}` : ""}</p>` : ""}
           <ul class="option-list">
             ${options.length ? options.map((o) => {
