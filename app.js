@@ -60,17 +60,6 @@ const TEAMS = [
   { id: "suhyun",   name: "수현이",   status: "pending" }
 ];
 
-const CHECKLIST = [
-  { id: "c1", label: "개인 세면도구 · 수건" },
-  { id: "c2", label: "여벌 옷과 따뜻한 겉옷" },
-  { id: "c3", label: "상비약 · 개인 복용약" },
-  { id: "c4", label: "보조배터리 · 충전기" },
-  { id: "c5", label: "카드 · 현금 (개인 비용)" },
-  { id: "c6", label: "나눠 먹을 간식 · 음료" },
-  { id: "c7", label: "아이들 간식 · 장난감" },
-  { id: "c8", label: "돗자리 · 보드게임" }
-];
-
 const PLAN = [
   {
     day: 1, title: "1일차", date: "2027년 3월 6일(토)",
@@ -172,7 +161,6 @@ function toast(message) {
 const state = {
   teams: {},        // teams/{teamId} = { status, adults, kids, memo }
   notices: {},      // notices/{id} = { title, body, tag, pinned, ts }
-  checklist: {},    // checklist/{itemId}/{teamId} = ts
   polls: {},        // polls/{pollId} = { title, desc, deadline, ts, options:{id:{label,note,ts}} }
   votes: {},        // votes/{pollId}/{teamId} = optionId
   dues: {},         // dues/{teamId}/{month} = amount
@@ -235,7 +223,6 @@ const db = {
       const data = (await this.fetchJson("")) || {};
       state.teams = data.teams || {};
       state.notices = data.notices || {};
-      state.checklist = data.checklist || {};
       state.polls = data.polls || {};
       state.votes = data.votes || {};
       state.dues = data.dues || {};
@@ -339,11 +326,6 @@ function noticeList() {
       if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
       return (b.ts || 0) - (a.ts || 0);
     });
-}
-
-function checklistTeams(itemId) {
-  const row = state.checklist[itemId];
-  return row && typeof row === "object" ? Object.keys(row) : [];
 }
 
 function pollList() {
@@ -517,7 +499,7 @@ function renderHome() {
     : `<p class="empty">아직 등록된 공지가 없습니다. <a href="#notices" data-nav="notices">공지</a>에서 첫 공지를 남겨 주세요.</p>`;
 
   const quick = [
-    { nav: "notices", emoji: "📢", title: "공지사항", sub: `공지 ${notices.length}건 · 준비물` },
+    { nav: "notices", emoji: "📢", title: "공지사항", sub: `공지 ${notices.length}건 · 새 공지 등록` },
     { nav: "plan", emoji: "🗓️", title: "여행 계획", sub: "1·2일차 타임라인" },
     { nav: "members", emoji: "👥", title: "참여자", sub: `확정 ${confirmed} · 미정 ${pending}` },
     { nav: "dues", emoji: "💰", title: "회비", sub: `입금 ${won(inSum)}` },
@@ -561,30 +543,6 @@ function renderNotices() {
     `).join("")
     : `<p class="empty">아직 공지가 없습니다. 아래 <b>새 공지 등록</b>에서 첫 공지를 남겨 주세요.</p>`;
 
-  renderChecklist();
-}
-
-function renderChecklist() {
-  const myId = myTeamId();
-  $("#checklist").innerHTML = CHECKLIST.map((c) => {
-    const ids = checklistTeams(c.id);
-    const mine = myId && ids.indexOf(myId) !== -1;
-    const names = ids.map((id) => teamName(id) || "?").join(", ");
-    return `
-      <li>
-        <label class="check-item">
-          <input type="checkbox" data-check="${c.id}" ${mine ? "checked" : ""} ${myId ? "" : "disabled"}>
-          <span class="check-box" aria-hidden="true"></span>
-          <span class="check-text">${esc(c.label)}</span>
-          <span class="check-count" title="${esc(names)}">${ids.length ? ids.length + "팀" : ""}</span>
-        </label>
-      </li>`;
-  }).join("");
-
-  const total = CHECKLIST.length;
-  const done = CHECKLIST.filter((c) => checklistTeams(c.id).length > 0).length;
-  $("#checklist-counter").textContent = `${done} / ${total}`;
-  $("#checklist-progress").style.width = (total ? Math.round((done / total) * 100) : 0) + "%";
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -993,15 +951,6 @@ function bindEvents() {
       store.set(CONFIG.teamKey, ui.myTeam);
       db.pull();
       toast(ui.myTeam ? `우리 팀: ${myTeamName()}` : "우리 팀을 선택하지 않았습니다");
-      return;
-    }
-
-    if (t.matches("[data-check]")) {
-      const tId = myTeamId();
-      if (!tId) { toast("먼저 위쪽에서 '우리 팀'을 골라 주세요."); renderChecklist(); return; }
-      const itemId = t.dataset.check;
-      if (t.checked) write(`/checklist/${itemId}/${tId}`, Date.now());
-      else remove(`/checklist/${itemId}/${tId}`);
       return;
     }
 

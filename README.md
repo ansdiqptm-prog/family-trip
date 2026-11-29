@@ -1,7 +1,7 @@
 # 우리 가족 여행 사이트 (2027 봄)
 
 친척 가족이 함께 쓰는 여행 준비 페이지입니다.
-**입장 암호 하나만 입력하면 끝** — 계정 로그인 없이 바로 열리고, 투표·게시판·회비·참여자·준비물이 가족 모두에게 실시간으로 함께 보입니다.
+**입장 암호 하나만 입력하면 끝** — 계정 로그인 없이 바로 열리고, 투표·게시판·회비·참여자가 가족 모두에게 실시간으로 함께 보입니다.
 
 - 주소: <https://ansdiqptm-prog.github.io/family-trip/>
 - 입장 암호: 따로 안내 (SHA-256 해시만 코드에 있습니다)
@@ -20,7 +20,7 @@
 ## 화면
 
 - **홈** — 날짜·시간(미정)·장소(미정)·회비 규정, 현황 수치(확정 팀 수, 모인 회비, 진행 중 투표, 최근 글), 주요 공지, 바로 가기
-- **공지** — 공지 목록(펼쳐 보기) + 새 공지 등록·삭제(중요/안내, 맨 위 고정), 준비물 체크리스트(팀별 실시간 공유)
+- **공지** — 공지 목록(펼쳐 보기) + 새 공지 등록·삭제(중요/안내, 맨 위 고정)
 - **계획** — 1일차(3/6)·2일차(3/7) 타임라인 초안(미정 항목 표시), 장소·숙소 후보(투표 후보와 표 연동), 이동 안내
 - **참여자** — 확정 8팀 / 미정 8팀 / 불참, 팀별 상태 전환과 인원(성인·아이)·메모를 바로 저장
 - **회비** — 회비 규정, 총 입금·총 사용·잔액, 월별(2026-12 ~ 2027-03) 입금 체크, 사용내역 추가·삭제
@@ -40,7 +40,6 @@
 family_trip_2027/
   teams/{teamId}          = { status: confirmed|pending|declined, adults, kids, memo }
   notices/{id}            = { title, body, tag, pinned, author, date, ts }
-  checklist/{itemId}/{teamId} = ts
   polls/{pollId}          = { title, desc, deadline, ts, options/{optId} = { label, note, ts } }
   votes/{pollId}/{teamId} = optionId
   dues/{teamId}/{YYYY-MM} = 금액 (원)
@@ -50,7 +49,7 @@ family_trip_2027/
 
 ## 내용 바꾸는 곳
 
-- **여행 기본 정보·팀 명단·준비물·계획 초안**: `app.js` 위쪽 `TOUR` · `TEAMS` · `CHECKLIST` · `PLAN` · `MOVES`
+- **여행 기본 정보·팀 명단·준비물·계획 초안**: `app.js` 위쪽 `TOUR` · `TEAMS` · `PLAN` · `MOVES`
 - **입장 암호**: `app.js`의 `CONFIG.gate.sha256`만 새 해시로 교체
 
 ```bash
