@@ -187,7 +187,8 @@ const ui = {
   commentAuthorCustom: store.get(CONFIG.commentAuthorCustomKey, ""),
   sheet: null,       // { pollId, optionId }
   sheetReturn: null, // 시트를 닫을 때 초점을 돌려줄 요소
-  memoOpen: {}       // 참여자 메모 편집을 펼친 팀
+  memoOpen: {},      // 참여자 메모 편집을 펼친 팀
+  commentsOpen: {}   // 투표별 '의견 남기기'를 펼친 상태 (기본은 접힘)
 };
 
 function teamMeta(id) {
@@ -758,41 +759,45 @@ function pollCommentSection(poll) {
   const list = pollCommentList(poll.id);
   const author = ui.commentAuthor === "__custom__" || TEAMS.some((t) => t.name === ui.commentAuthor) ? ui.commentAuthor : "";
   const custom = author === "__custom__";
+  const open = !!ui.commentsOpen[poll.id];
   return `
           <section class="poll-comments" data-poll-comments="${esc(poll.id)}">
-            <div class="poll-comments-head">
-              <h3 class="poll-comments-title">💬 의견 남기기</h3>
-              <span class="poll-comments-count">${list.length}개</span>
+            <button class="poll-comments-toggle" type="button" data-poll-comments-toggle="${esc(poll.id)}" aria-expanded="${open ? "true" : "false"}" aria-controls="poll-comments-body-${esc(poll.id)}">
+              <span class="pct-title">💬 의견 남기기</span>
+              <span class="poll-comments-count">${list.length}</span>
+              <span class="pct-caret" aria-hidden="true">▾</span>
+            </button>
+            <div class="poll-comments-body" id="poll-comments-body-${esc(poll.id)}"${open ? "" : " hidden"}>
+              <ul class="poll-comment-list">
+                ${list.length ? list.map((c) => `
+                  <li class="poll-comment">
+                    <p class="poll-comment-head">
+                      <b class="poll-comment-author">${esc(c.author || "이름 없음")}</b>
+                      <span class="poll-comment-time">${esc(fmtDateTime(c.ts))}</span>
+                      <button class="icon-btn tiny" type="button" data-poll-comment-del="${esc(c.id)}" data-poll-comment-poll="${esc(poll.id)}" aria-label="의견 삭제">✕</button>
+                    </p>
+                    <p class="poll-comment-body">${esc(c.body).replace(/\n/g, "<br>")}</p>
+                  </li>`).join("")
+                : `<li class="poll-comment-empty">아직 남긴 의견이 없어요. 첫 의견을 남겨 주세요.</li>`}
+              </ul>
+              <form class="poll-comment-form" data-poll-comment-form="${esc(poll.id)}">
+                <label class="field">
+                  <span class="field-label">작성자</span>
+                  <select class="input input-sm" data-poll-comment-author>${authorOptions(author)}</select>
+                </label>
+                <label class="field" data-poll-comment-custom-wrap ${custom ? "" : "hidden"}>
+                  <span class="field-label">이름 직접 입력</span>
+                  <input class="input input-sm" type="text" maxlength="20" placeholder="예: 수민이" value="${esc(ui.commentAuthorCustom || "")}" data-poll-comment-custom>
+                </label>
+                <label class="field">
+                  <span class="field-label">의견</span>
+                  <textarea class="input textarea" rows="2" maxlength="300" placeholder="투표 관련 자유롭게 의견 남기세요" data-poll-comment-input required></textarea>
+                </label>
+                <div class="form-actions">
+                  <button class="btn btn-secondary btn-sm" type="submit">등록</button>
+                </div>
+              </form>
             </div>
-            <ul class="poll-comment-list">
-              ${list.length ? list.map((c) => `
-                <li class="poll-comment">
-                  <p class="poll-comment-head">
-                    <b class="poll-comment-author">${esc(c.author || "이름 없음")}</b>
-                    <span class="poll-comment-time">${esc(fmtDateTime(c.ts))}</span>
-                    <button class="icon-btn tiny" type="button" data-poll-comment-del="${esc(c.id)}" data-poll-comment-poll="${esc(poll.id)}" aria-label="의견 삭제">✕</button>
-                  </p>
-                  <p class="poll-comment-body">${esc(c.body).replace(/\n/g, "<br>")}</p>
-                </li>`).join("")
-              : `<li class="poll-comment-empty">아직 남긴 의견이 없어요. 첫 의견을 남겨 주세요.</li>`}
-            </ul>
-            <form class="poll-comment-form" data-poll-comment-form="${esc(poll.id)}">
-              <label class="field">
-                <span class="field-label">작성자</span>
-                <select class="input input-sm" data-poll-comment-author>${authorOptions(author)}</select>
-              </label>
-              <label class="field" data-poll-comment-custom-wrap ${custom ? "" : "hidden"}>
-                <span class="field-label">이름 직접 입력</span>
-                <input class="input input-sm" type="text" maxlength="20" placeholder="예: 수민이" value="${esc(ui.commentAuthorCustom || "")}" data-poll-comment-custom>
-              </label>
-              <label class="field">
-                <span class="field-label">의견</span>
-                <textarea class="input textarea" rows="2" maxlength="300" placeholder="투표 관련 자유롭게 의견 남기세요" data-poll-comment-input required></textarea>
-              </label>
-              <div class="form-actions">
-                <button class="btn btn-secondary btn-sm" type="submit">등록</button>
-              </div>
-            </form>
           </section>`;
 }
 
@@ -976,6 +981,23 @@ function setBoardWriteOpen(open) {
   }
 }
 
+/* 의견 남기기 접이식 — 기본은 접힘, 버튼 한 줄만 보임 */
+function togglePollComments(pollId) {
+  const section = $('[data-poll-comments="' + pollId + '"]');
+  if (!section) return;
+  const body = $(".poll-comments-body", section);
+  const toggle = $("[data-poll-comments-toggle]", section);
+  const open = body ? body.hidden : false;
+  ui.commentsOpen[pollId] = open;
+  if (body) body.hidden = !open;
+  if (toggle) toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  section.classList.toggle("is-open", open);
+  if (open) {
+    const input = $("[data-poll-comment-input]", section);
+    if (input) { try { input.focus({ preventScroll: true }); } catch (e) {} }
+  }
+}
+
 /* ─────────────────────────────────────────────────────────
    ⑯ 전체 렌더 · 라우팅
    ───────────────────────────────────────────────────────── */
@@ -1128,6 +1150,9 @@ function bindEvents() {
 
     const writeClose = e.target.closest("#board-write-close");
     if (writeClose) { setBoardWriteOpen(false); return; }
+
+    const commentsToggle = e.target.closest("[data-poll-comments-toggle]");
+    if (commentsToggle) { togglePollComments(commentsToggle.dataset.pollCommentsToggle); return; }
   });
 
   document.addEventListener("keydown", (e) => {
@@ -1283,6 +1308,7 @@ function bindEvents() {
       write(`/poll_comments/${pollId}/${uid("pc")}`, { author, body, ts: Date.now() }, "의견을 남겼습니다").then((ok) => {
         if (!ok) return;
         if (input) input.value = "";
+        ui.commentsOpen[pollId] = false;
         renderVote();
         db.pull();
       });
