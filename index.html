@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#e07a5f">
-  <meta name="description" content="2027년 3월 6일~7일 우리 가족·친척 봄 여행 준비 페이지 — 공지, 계획, 참여자, 회비, 투표, 게시판">
+  <meta name="theme-color" content="#2f7a56">
+  <meta name="description" content="2027년 3월 6일~7일 우리 가족·친척 봄 여행 준비 페이지 — 공지, 참여자, 회비, 투표, 게시판">
   <title>우리 가족 여행 · 2027 봄</title>
-  <link rel="stylesheet" href="styles.css?v=20261130h">
+  <link rel="stylesheet" href="styles.css?v=20261130j">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏖️</text></svg>">
 </head>
 <body>
@@ -40,7 +40,6 @@
         <nav class="tabs" id="tabs" aria-label="주요 메뉴">
           <button class="tab is-active" type="button" data-nav="home">🏠 홈</button>
           <button class="tab" type="button" data-nav="notices">📢 공지</button>
-          <button class="tab" type="button" data-nav="plan">🗓️ 계획</button>
           <button class="tab" type="button" data-nav="members">👥 참여자</button>
           <button class="tab" type="button" data-nav="dues">💰 회비</button>
           <button class="tab" type="button" data-nav="vote">🗳️ 투표</button>
@@ -136,32 +135,6 @@
             </form>
           </details>
 
-        </div>
-      </section>
-
-      <!-- ═══════════ 여행 계획 ═══════════ -->
-      <section class="view" id="view-plan" aria-labelledby="plan-title" hidden>
-        <div class="container">
-          <header class="page-head">
-            <h1 class="page-title" id="plan-title">🗓️ 여행 계획</h1>
-            <p class="page-sub">장소가 정해지면 시간과 장소는 조금씩 조정될 수 있어요.</p>
-          </header>
-          <div class="banner">
-            <span class="banner-icon" aria-hidden="true">🕰️</span>
-            <p><strong>날짜는 2027년 3월 6일(토) ~ 3월 7일(일), 1박 2일로 확정됐습니다.</strong> 집결 시간·장소는 장소 투표가 끝나면 이 타임라인에 채워집니다.</p>
-          </div>
-          <div class="day-grid" id="plan-days"><!-- JS --></div>
-          <div class="two-col">
-            <section class="panel">
-              <div class="panel-head"><h2 class="panel-title">🏡 장소·숙소 후보</h2><span class="badge badge-blue" id="stay-count">0곳</span></div>
-              <ul class="plain-list" id="stay-list"><!-- JS --></ul>
-              <p class="foot-note">후보와 표는 <a href="#vote" data-nav="vote">투표</a> 화면에서 추가·집계됩니다.</p>
-            </section>
-            <section class="panel">
-              <div class="panel-head"><h2 class="panel-title">🚗 이동 안내</h2></div>
-              <ul class="plain-list" id="move-list"><!-- JS --></ul>
-            </section>
-          </div>
         </div>
       </section>
 
@@ -355,6 +328,6 @@
 
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script src="app.js?v=20261130h"></script>
+  <script src="app.js?v=20261130i"></script>
 </body>
 </html>

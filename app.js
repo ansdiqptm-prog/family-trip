@@ -24,7 +24,7 @@ const CONFIG = {
 };
 
 /* ─────────────────────────────────────────────────────────
-   ② 고정 데이터 (여행 기본 정보 · 팀 명단 · 준비물 · 계획 초안)
+   ② 고정 데이터 (여행 기본 정보 · 팀 명단)
    ※ 참여 상태·인원·공지·회비·투표·글은 RTDB 에서 실시간으로 받습니다.
    ───────────────────────────────────────────────────────── */
 const TOUR = {
@@ -58,37 +58,6 @@ const TEAMS = [
   { id: "sewon",    name: "세원이",   status: "pending" },
   { id: "hyojin",   name: "효진이",   status: "pending" },
   { id: "suhyun",   name: "수현이",   status: "pending" }
-];
-
-const PLAN = [
-  {
-    day: 1, title: "1일차", date: "2027년 3월 6일(토)",
-    items: [
-      { time: "10:00", title: "집결 및 출발", note: "미정 · 집결지는 장소 확정 후 공지" },
-      { time: "12:30", title: "점심 식사", note: "미정 · 근처 식당 정리 중" },
-      { time: "15:00", title: "숙소 체크인", note: "미정 · 숙소 투표 중" },
-      { time: "16:30", title: "자유 시간 · 산책", note: "" },
-      { time: "18:30", title: "저녁 식사 & 가족 게임", note: "미정 · 메뉴·역할 분담 추후 공지" },
-      { time: "21:00", title: "불멍 · 자유 시간", note: "" }
-    ]
-  },
-  {
-    day: 2, title: "2일차", date: "2027년 3월 7일(일)",
-    items: [
-      { time: "08:00", title: "아침 식사", note: "간단식으로 준비 예정" },
-      { time: "10:00", title: "근교 나들이", note: "미정 · 액티비티는 투표 후 결정" },
-      { time: "12:00", title: "점심 식사", note: "" },
-      { time: "14:00", title: "체크아웃 · 정리", note: "분리수거·정리 담당 확인" },
-      { time: "16:00", title: "해산", note: "미정 · 카풀 배정 정리" }
-    ]
-  }
-];
-
-const MOVES = [
-  { icon: "🚙", title: "자가용 카풀", note: "인원 확정 후 팀별 배정" },
-  { icon: "🚆", title: "대중교통", note: "숙소 확정 후 최적 경로 공지" },
-  { icon: "🧳", title: "공용 준비물", note: "그릴·식기 등은 카풀 차량에 나눠 적재" },
-  { icon: "🅿️", title: "주차", note: "숙소별 주차 가능 대수 확인 예정" }
 ];
 
 const STATUS_LABEL = { confirmed: "확정", pending: "미정", declined: "불참" };
@@ -500,7 +469,6 @@ function renderHome() {
 
   const quick = [
     { nav: "notices", emoji: "📢", title: "공지사항", sub: `공지 ${notices.length}건 · 새 공지 등록` },
-    { nav: "plan", emoji: "🗓️", title: "여행 계획", sub: "1·2일차 타임라인" },
     { nav: "members", emoji: "👥", title: "참여자", sub: `확정 ${confirmed} · 미정 ${pending}` },
     { nav: "dues", emoji: "💰", title: "회비", sub: `입금 ${won(inSum)}` },
     { nav: "vote", emoji: "🗳️", title: "투표", sub: `후보 ${optionCount}곳` },
@@ -515,7 +483,7 @@ function renderHome() {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑨ 공지 + 준비물
+   ⑨ 공지
    ───────────────────────────────────────────────────────── */
 function renderNotices() {
   const root = $("#view-notices");
@@ -546,59 +514,7 @@ function renderNotices() {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑩ 여행 계획
-   ───────────────────────────────────────────────────────── */
-function renderPlan() {
-  const root = $("#view-plan");
-  if (isEditing(root)) return;
-
-  $("#plan-days").innerHTML = PLAN.map((day) => `
-    <section class="day-card">
-      <div class="day-head">
-        <span class="day-num" aria-hidden="true">${day.day}일</span>
-        <div><p class="day-title">${esc(day.title)}</p><p class="day-date">${esc(day.date)}</p></div>
-      </div>
-      <ul class="timeline">
-        ${day.items.map((it, idx) => {
-          const draft = String(it.note || "").indexOf("미정") === 0;
-          return `<li>
-            <p class="tl-time">${esc(it.time)}</p>
-            <div class="tl-main">
-              <p class="tl-title">${esc(it.title)}${draft ? ' <span class="badge badge-amber">미정</span>' : ""}</p>
-              ${it.note ? `<p class="tl-note">${esc(it.note)}</p>` : ""}
-            </div>
-          </li>`;
-        }).join("")}
-      </ul>
-    </section>
-  `).join("");
-
-  const candidates = [];
-  const placePoll = state.polls[PLACE_POLL_ID];
-  if (placePoll) {
-    pollOptions(placePoll).forEach((o) => {
-      candidates.push({ poll: placePoll.title, label: o.label, note: o.note || "", votes: optionVoters(PLACE_POLL_ID, o.id).length });
-    });
-  }
-  $("#stay-count").textContent = candidates.length + "곳";
-  $("#stay-list").innerHTML = candidates.length
-    ? candidates.map((c) => `
-      <li>
-        <span class="li-icon" aria-hidden="true">🏡</span>
-        <span><strong>${esc(c.label)}</strong><small>${esc(c.note || c.poll)}</small></span>
-        <span class="badge badge-blue">${c.votes}표</span>
-      </li>`).join("")
-    : `<li><span class="li-icon" aria-hidden="true">🏡</span><span><strong>아직 후보가 없습니다</strong><small>투표 화면에서 후보를 추가해 주세요</small></span></li>`;
-
-  $("#move-list").innerHTML = MOVES.map((m) => `
-    <li>
-      <span class="li-icon" aria-hidden="true">${m.icon}</span>
-      <span><strong>${esc(m.title)}</strong><small>${esc(m.note)}</small></span>
-    </li>`).join("");
-}
-
-/* ─────────────────────────────────────────────────────────
-   ⑪ 참여자
+   ⑩ 참여자
    ───────────────────────────────────────────────────────── */
 function adultSum(teams) {
   return teams.reduce((s, t) => s + (Number((state.teams[t.id] || {}).adults) || 0), 0);
@@ -834,7 +750,6 @@ function renderAll() {
   renderTeamSelect();
   renderHome();
   renderNotices();
-  renderPlan();
   renderMembers();
   renderDues();
   renderVote();
@@ -842,7 +757,7 @@ function renderAll() {
 }
 
 function route(name) {
-  const view = ["home", "notices", "plan", "members", "dues", "vote", "board"].indexOf(name) !== -1 ? name : "home";
+  const view = ["home", "notices", "members", "dues", "vote", "board"].indexOf(name) !== -1 ? name : "home";
   ui.view = view;
   $$(".view").forEach((el) => { el.hidden = el.id !== "view-" + view; });
   $$(".tab").forEach((b) => {
