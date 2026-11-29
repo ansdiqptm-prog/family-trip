@@ -587,7 +587,7 @@ function renderHome() {
     : `<p class="empty">아직 등록된 공지가 없습니다. <a href="#notices" data-nav="notices">공지</a>에서 첫 공지를 남겨 주세요.</p>`;
 
   const quick = [
-    { nav: "notices", emoji: "📢", title: "공지사항", sub: `공지 ${notices.length}건 · 새 공지 등록` },
+    { nav: "notices", emoji: "📢", title: "공지사항", sub: isAdmin() ? `공지 ${notices.length}건 · 새 공지 등록` : `공지 ${notices.length}건` },
     { nav: "vote", emoji: "🗳️", title: "투표", sub: polls.length ? `${polls.length}건 진행 중` : "진행 중인 투표 없음" },
     { nav: "members", emoji: "👥", title: "참여자", sub: `확정 ${confirmed} · 미정 ${pending}` },
     { nav: "dues", emoji: "💰", title: "회비", sub: `입금 ${won(inSum)}` },
@@ -628,7 +628,7 @@ function renderNotices() {
         </div>` : ""}
       </details>
     `).join("")
-    : `<p class="empty">아직 공지가 없습니다. 아래 <b>새 공지 등록</b>에서 첫 공지를 남겨 주세요.</p>`;
+    : `<p class="empty">아직 공지가 없습니다. ${isAdmin() ? "아래 <b>새 공지 등록</b>에서 첫 공지를 남겨 주세요." : "관리자가 공지를 올리면 여기에 보여요."}</p>`;
 
 }
 
