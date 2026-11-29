@@ -373,7 +373,6 @@ const db = {
 
   async readAll() {
     this.state.loading = true;
-    renderSyncBar();
     try {
       const res = await this.fetchJson(".json");
       if (!res.ok) throw Object.assign(new Error("HTTP " + res.status), { status: res.status });
@@ -1063,8 +1062,7 @@ function renderSyncBar() {
   const badge = $("#conn-badge");
   if (!badge) return;
   let cls = "conn", text = "";
-  if (db.state.loading) { text = "🔄 가족 공유 불러오는 중…"; }
-  else if (db.state.connected) { cls += " online"; text = "🟢 가족 공유 중 — 표·글이 모두에게 함께 보여요"; }
+  if (db.state.connected) { cls += " online"; text = "🟢 가족 공유 중 — 표·글이 모두에게 함께 보여요"; }
   else if (auth.refreshToken) { text = "🟠 공유 연결 확인 중…"; }
   else { cls += " offline"; text = "⚪ 내 기기에서만 보기 (가족 공유 꺼짐)"; }
   badge.className = cls;
