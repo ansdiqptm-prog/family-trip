@@ -4,302 +4,362 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#e07a5f">
-  <meta name="description" content="확정 8팀·미정 8팀이 함께하는 우리 가족 겨울 여행 — 공지, 계획, 참여자, 회비, 투표, 게시판">
+  <meta name="description" content="2027년 3월 6일~7일 우리 가족·친척 봄 여행 준비 페이지 — 공지, 계획, 참여자, 회비, 투표, 게시판">
   <title>우리 가족 여행 · 2027 봄</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏖️</text></svg>">
 </head>
 <body>
 
-  <!-- ── 입장 암호 게이트 (app.js CONFIG.gate.enabled = true 로 켜고 끔) ── -->
-  <div class="gate" id="gate" hidden>
+  <!-- ── 입장 암호 게이트 ───────────────────────────────── -->
+  <div class="gate" id="gate">
     <form class="gate-card" id="gate-form" autocomplete="off">
       <div class="gate-emoji" aria-hidden="true">🔐</div>
       <h1 class="gate-title">우리 가족 여행</h1>
-      <p class="gate-desc">가족만 볼 수 있는 페이지예요.<br>입장 암호를 입력해 주세요.</p>
+      <p class="gate-desc">2027년 3월 6일(토) ~ 7일(일) · 1박 2일<br>입장 암호를 입력해 주세요.</p>
       <label class="sr-only" for="gate-password">입장 암호</label>
-      <input class="gate-input" id="gate-password" type="password" inputmode="text"
+      <input class="gate-input" id="gate-password" type="password" inputmode="numeric"
              placeholder="입장 암호" autocomplete="current-password" required>
       <p class="gate-error" id="gate-error" role="alert" hidden>암호가 맞지 않아요. 다시 확인해 주세요.</p>
       <button class="btn btn-primary gate-btn" type="submit">들어가기</button>
     </form>
   </div>
 
-  <!-- ── 가족 계정 로그인 카드 (가족 공유 켜기) ── -->
-  <div class="gate" id="auth" hidden>
-    <form class="gate-card" id="auth-form" autocomplete="off">
-      <div class="gate-emoji" aria-hidden="true">👨‍👩‍👧‍👦</div>
-      <h2 class="gate-title">가족 공유 켜기</h2>
-      <p class="gate-desc">가족 계정으로 한 번만 로그인하면<br>투표·게시판·준비물이 가족 모두에게 함께 보여요.</p>
-      <label class="sr-only" for="auth-email">가족 계정 이메일</label>
-      <input class="gate-input" id="auth-email" type="email" inputmode="email"
-             placeholder="가족 계정 이메일" autocomplete="username" required>
-      <label class="sr-only" for="auth-pw">가족 계정 비밀번호</label>
-      <input class="gate-input" id="auth-pw" type="password"
-             placeholder="가족 계정 비밀번호" autocomplete="current-password" required style="margin-top:8px">
-      <p class="gate-error" id="auth-error" role="alert" hidden></p>
-      <button class="btn btn-primary gate-btn" type="submit">로그인</button>
-      <button class="btn btn-ghost gate-btn" id="auth-skip" type="button">나중에 (내 기기에서만 보기)</button>
-    </form>
-  </div>
+  <!-- ── 앱 본문 ───────────────────────────────────────── -->
+  <div id="app" hidden>
 
-  <!-- ── 상단 헤더 ── -->
-  <header class="topbar" id="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="#home" data-nav="home" aria-label="홈으로">
-        <span class="brand-mark" aria-hidden="true">🏖️</span>
-        <span class="brand-text">
-          <strong>우리 가족 여행</strong>
-          <small>2027 봄 · 확정 8 · 미정 8</small>
-        </span>
-      </a>
-      <nav class="tabs" id="tabs" aria-label="주요 메뉴">
-        <button class="tab" type="button" data-nav="home">🏠 홈</button>
-        <button class="tab" type="button" data-nav="notices">📢 공지</button>
-        <button class="tab" type="button" data-nav="plan">🗓️ 계획</button>
-        <button class="tab" type="button" data-nav="members">👨‍👩‍👧‍👦 참여자</button>
-        <button class="tab" type="button" data-nav="dues">💰 회비</button>
-        <button class="tab" type="button" data-nav="vote">🗳️ 투표</button>
-        <button class="tab" type="button" data-nav="board">💬 게시판</button>
-      </nav>
-    </div>
-  </header>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#home" data-nav="home" aria-label="홈으로">
+          <span class="brand-mark" aria-hidden="true">🏖️</span>
+          <span class="brand-text">
+            <strong>우리 가족 여행</strong>
+            <small>2027.3.6(토) ~ 3.7(일) · 1박 2일</small>
+          </span>
+        </a>
+        <nav class="tabs" id="tabs" aria-label="주요 메뉴">
+          <button class="tab is-active" type="button" data-nav="home">🏠 홈</button>
+          <button class="tab" type="button" data-nav="notices">📢 공지</button>
+          <button class="tab" type="button" data-nav="plan">🗓️ 계획</button>
+          <button class="tab" type="button" data-nav="members">👥 참여자</button>
+          <button class="tab" type="button" data-nav="dues">💰 회비</button>
+          <button class="tab" type="button" data-nav="vote">🗳️ 투표</button>
+          <button class="tab" type="button" data-nav="board">💬 게시판</button>
+        </nav>
+      </div>
+      <div class="syncbar" id="syncbar">
+        <label class="syncbar-team" for="my-team">
+          <span>우리 팀</span>
+          <select id="my-team" class="input input-sm"></select>
+        </label>
+        <span class="conn" id="conn-badge">연결 확인 중…</span>
+        <button class="btn-mini" id="refresh-btn" type="button" title="새로고침">↻</button>
+      </div>
+    </header>
 
-  <!-- ── 우리 팀 · 가족 공유 상태 ── -->
-  <div class="syncbar" id="syncbar">
-    <div class="syncbar-inner">
-      <label class="syncbar-team">우리 팀
-        <select id="my-team" class="input input-sm"></select>
-      </label>
-      <span class="conn" id="conn-badge">연결 확인 중…</span>
-      <button class="btn-mini" id="login-btn" type="button" hidden>가족 계정 로그인</button>
-      <button class="btn-mini" id="logout-btn" type="button" hidden>로그아웃</button>
-    </div>
-  </div>
+    <main id="main">
 
-  <main id="main">
-
-    <!-- ═══════════ 홈 ═══════════ -->
-    <section class="view" id="view-home" aria-labelledby="home-title">
-      <div class="hero">
-        <div class="hero-inner">
-          <p class="hero-eyebrow">FAMILY TRIP 2027</p>
-          <h1 class="hero-title" id="home-title">다 같이 떠나는 봄 여행</h1>
-          <p class="hero-sub">확정 8팀과 미정 8팀이 함께 준비하고 있어요. 날짜는 확정됐고, 장소는 지금 투표로 정하는 중입니다.</p>
-          <div class="hero-chips">
-            <span class="chip chip-amber">🗓️ 2027.3.6(토)~3.7(일) 확정</span>
-            <span class="chip chip-blue">📍 장소 투표 중</span>
-            <span class="chip">👥 확정 8 · 미정 8</span>
-          </div>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#vote" data-nav="vote">투표 참여하기</a>
-            <a class="btn btn-ghost" href="#notices" data-nav="notices">공지 확인하기</a>
+      <!-- ═══════════ 홈 ═══════════ -->
+      <section class="view" id="view-home" aria-labelledby="home-title">
+        <div class="hero">
+          <div class="hero-inner">
+            <p class="hero-eyebrow">FAMILY TRIP 2027 · 봄</p>
+            <h1 class="hero-title" id="home-title">다 같이 떠나는 봄 여행</h1>
+            <p class="hero-sub">날짜는 확정됐고, 장소는 투표로 정하는 중이에요.</p>
+            <div class="hero-chips" id="hero-chips"><!-- JS --></div>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#vote" data-nav="vote">투표 참여하기</a>
+              <a class="btn btn-ghost" href="#notices" data-nav="notices">공지 보기</a>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="container">
-        <div class="summary-grid" id="home-summary"><!-- JS --></div>
+        <div class="container">
+          <h2 class="section-title">여행 한눈에</h2>
+          <div class="facts" id="home-facts"><!-- JS --></div>
 
-        <section class="panel panel-accent" aria-labelledby="home-notice-title">
-          <div class="panel-head">
-            <h2 class="panel-title" id="home-notice-title">📌 주요 공지</h2>
-            <a class="link-more" href="#notices" data-nav="notices">공지 전체 보기 →</a>
-          </div>
-          <div id="home-notice"><!-- JS --></div>
-        </section>
+          <h2 class="section-title">지금 현황</h2>
+          <div class="stats" id="home-stats"><!-- JS --></div>
 
-        <h2 class="section-title">바로 가기</h2>
-        <div class="quick-grid" id="home-quick"><!-- JS --></div>
-
-        <p class="foot-note">투표·게시판·준비물 체크는 가족 계정으로 로그인하면 가족 모두가 한곳에서 함께 보고 쓸 수 있습니다.</p>
-      </div>
-    </section>
-
-    <!-- ═══════════ 공지사항 ═══════════ -->
-    <section class="view" id="view-notices" aria-labelledby="notices-title" hidden>
-      <div class="container">
-        <header class="page-head">
-          <h1 class="page-title" id="notices-title">📢 공지사항</h1>
-          <p class="page-sub">여행 준비에 필요한 안내를 한곳에 모았습니다.</p>
-        </header>
-        <div class="notice-list" id="notice-list"><!-- JS --></div>
-
-        <section class="panel" aria-labelledby="checklist-title">
-          <div class="panel-head">
-            <h2 class="panel-title" id="checklist-title">🎒 준비물 체크리스트</h2>
-            <span class="counter" id="checklist-counter">0 / 0</span>
-          </div>
-          <p class="panel-sub">체크한 항목은 가족 모두에게 함께 보입니다. (우리 팀 이름으로 체크)</p>
-          <ul class="checklist" id="checklist"><!-- JS --></ul>
-          <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="checklist-progress" style="width:0%"></div></div>
-        </section>
-      </div>
-    </section>
-
-    <!-- ═══════════ 여행 계획 ═══════════ -->
-    <section class="view" id="view-plan" aria-labelledby="plan-title" hidden>
-      <div class="container">
-        <header class="page-head">
-          <h1 class="page-title" id="plan-title">🗓️ 여행 계획</h1>
-          <p class="page-sub">날짜와 장소가 정해지면 시간은 조금씩 조정될 수 있어요.</p>
-        </header>
-        <div class="banner">
-          <span class="banner-icon" aria-hidden="true">🕰️</span>
-          <p><strong>여행 날짜는 2027년 3월 6일(토) ~ 3월 7일(일)로 확정됐습니다.</strong> 장소가 정해지면 이 타임라인의 집결지·숙소를 채울게요.</p>
-        </div>
-        <div class="day-grid" id="plan-days"><!-- JS --></div>
-        <div class="two-col">
-          <section class="panel" aria-labelledby="stay-title">
-            <div class="panel-head"><h2 class="panel-title" id="stay-title">🏡 숙소 후보</h2><span class="badge badge-blue">투표 중</span></div>
-            <ul class="plain-list" id="stay-list"><!-- JS --></ul>
+          <section class="panel panel-accent">
+            <div class="panel-head">
+              <h2 class="panel-title">📌 주요 공지</h2>
+              <a class="link-more" href="#notices" data-nav="notices">전체 보기 →</a>
+            </div>
+            <div id="home-notice"><!-- JS --></div>
           </section>
-          <section class="panel" aria-labelledby="move-title">
-            <div class="panel-head"><h2 class="panel-title" id="move-title">🚗 이동 안내</h2></div>
-            <ul class="plain-list" id="move-list"><!-- JS --></ul>
-          </section>
+
+          <h2 class="section-title">바로 가기</h2>
+          <div class="quick-grid" id="home-quick"><!-- JS --></div>
+
+          <p class="foot-note">이 페이지는 친척 가족 모두가 같은 화면을 함께 보는 공유 페이지입니다. 바꾼 내용은 다른 기기에도 바로 보여요.</p>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ═══════════ 참여자 ═══════════ -->
-    <section class="view" id="view-members" aria-labelledby="members-title" hidden>
-      <div class="container">
-        <header class="page-head">
-          <h1 class="page-title" id="members-title">👨‍👩‍👧‍👦 참여자</h1>
-          <p class="page-sub">확정 <strong>8팀</strong> · 미정 <strong>8팀</strong>. 공지 확인과 회비 입금 상태를 볼 수 있어요.</p>
-        </header>
+      <!-- ═══════════ 공지사항 ═══════════ -->
+      <section class="view" id="view-notices" aria-labelledby="notices-title" hidden>
+        <div class="container">
+          <header class="page-head">
+            <h1 class="page-title" id="notices-title">📢 공지사항</h1>
+            <p class="page-sub">여행 준비 안내를 한곳에 모았습니다.</p>
+          </header>
 
-        <div class="attend-summary" id="attend-summary"><!-- JS --></div>
+          <div class="notice-list" id="notice-list"><!-- JS --></div>
 
-        <section class="team-group" aria-labelledby="confirmed-title">
-          <div class="group-head">
-            <h2 class="group-title" id="confirmed-title">✅ 확정 <span id="confirmed-count">8팀</span></h2>
-            <span class="badge badge-green">공지 확인 완료</span>
-          </div>
-          <div class="team-grid" id="team-grid-confirmed"><!-- JS --></div>
-        </section>
-
-        <section class="team-group" aria-labelledby="pending-title">
-          <div class="group-head">
-            <h2 class="group-title" id="pending-title">⏳ 미정 <span id="pending-count">8팀</span></h2>
-            <span class="badge badge-amber">회신 대기</span>
-          </div>
-          <p class="group-sub">아직 참여 회신을 기다리고 있는 팀입니다. 확정되는 대로 이 목록에서 확정 팀으로 옮겨 드릴게요.</p>
-          <div class="team-grid" id="team-grid-pending"><!-- JS --></div>
-        </section>
-
-        <div class="legend">
-          <span class="badge badge-green">확정 · 공지 확인 완료</span>
-          <span class="badge badge-amber">미정 · 회신 대기</span>
-          <span class="badge badge-blue">회비 입금 완료</span>
-          <span class="badge badge-gray">회비 미입금</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══════════ 회비 ═══════════ -->
-    <section class="view" id="view-dues" aria-labelledby="dues-title" hidden>
-      <div class="container">
-        <header class="page-head">
-          <h1 class="page-title" id="dues-title">💰 회비 입금 및 사용내역</h1>
-          <p class="page-sub">입금·지출이 생기면 이 화면에 계속 반영됩니다.</p>
-        </header>
-
-        <section class="panel rule-card" aria-labelledby="dues-rule-title">
-          <div class="panel-head">
-            <h2 class="panel-title" id="dues-rule-title">📋 회비 규정</h2>
-            <span class="badge badge-accent">규정</span>
-          </div>
-          <p class="rule-main">2026년 12월부터 <em>매월 10만 원씩</em></p>
-          <p class="rule-sub">확정 8팀이 매달 납부하는 회비입니다. 미정 8팀은 참여가 확정되는 대로 안내드릴게요.</p>
-        </section>
-
-        <div class="money-grid" id="money-summary"><!-- JS --></div>
-
-        <section class="panel" aria-labelledby="deposit-title">
-          <div class="panel-head">
-            <h2 class="panel-title" id="deposit-title">팀별 회비 입금 현황</h2>
-            <span class="counter" id="deposit-counter">0 / 8 팀</span>
-          </div>
-          <ul class="deposit-list" id="deposit-list"><!-- JS --></ul>
-        </section>
-
-        <section class="panel" aria-labelledby="expense-title">
-          <div class="panel-head">
-            <h2 class="panel-title" id="expense-title">사용내역</h2>
-            <span class="counter" id="expense-total">0원</span>
-          </div>
-          <div class="table-wrap">
-            <table class="table">
-              <thead>
-                <tr><th scope="col">날짜</th><th scope="col">항목</th><th scope="col" class="num">금액</th><th scope="col">비고</th></tr>
-              </thead>
-              <tbody id="expense-body"></tbody>
-            </table>
-          </div>
-          <p class="foot-note">영수증은 여행 후 한 번에 정리해 공유할 예정입니다. · 미정 8팀은 참여 확정 후 회비 내역에 합산됩니다.</p>
-        </section>
-      </div>
-    </section>
-
-    <!-- ═══════════ 투표 ═══════════ -->
-    <section class="view" id="view-vote" aria-labelledby="vote-title" hidden>
-      <div class="container">
-        <header class="page-head">
-          <h1 class="page-title" id="vote-title">🗳️ 투표</h1>
-          <p class="page-sub">항목을 누르면 우리 팀 표로 들어갑니다. 같은 항목을 다시 누르면 취소돼요.</p>
-        </header>
-        <div class="poll-wrap" id="poll-wrap"><!-- JS --></div>
-        <p class="foot-note">표는 가족 모두가 한 화면에서 함께 봅니다. 팀마다 한 표이고, 위쪽 <b>우리 팀</b>을 고른 뒤 투표해 주세요.</p>
-      </div>
-    </section>
-
-    <!-- ═══════════ 게시판 ═══════════ -->
-    <section class="view" id="view-board" aria-labelledby="board-title" hidden>
-      <div class="container">
-        <header class="page-head">
-          <h1 class="page-title" id="board-title">💬 게시판</h1>
-          <p class="page-sub">궁금한 점, 하고 싶은 이야기를 자유롭게 남겨 주세요.</p>
-        </header>
-
-        <section class="panel" aria-labelledby="write-title">
-          <h2 class="panel-title" id="write-title">✏️ 새 글 쓰기</h2>
-          <form class="write-form" id="post-form">
-            <div class="form-row">
+          <details class="panel add-panel" id="notice-add-panel">
+            <summary class="add-summary">✏️ 새 공지 등록</summary>
+            <form class="stack-form" id="notice-form">
               <label class="field">
-                <span class="field-label">작성자</span>
-                <select id="post-author-select" class="input"></select>
+                <span class="field-label">제목</span>
+                <input class="input" id="notice-title" type="text" maxlength="80" placeholder="공지 제목" required>
               </label>
-              <label class="field" id="post-author-custom-wrap" hidden>
-                <span class="field-label">이름 직접 입력</span>
-                <input id="post-author-custom" class="input" type="text" placeholder="예: 기병이네" maxlength="20">
+              <label class="field">
+                <span class="field-label">내용</span>
+                <textarea class="input textarea" id="notice-body" rows="4" maxlength="2000" placeholder="공지 내용" required></textarea>
               </label>
+              <div class="form-row">
+                <label class="field">
+                  <span class="field-label">구분</span>
+                  <select class="input" id="notice-tag">
+                    <option value="중요">중요</option>
+                    <option value="안내" selected>안내</option>
+                    <option value="공지">공지</option>
+                  </select>
+                </label>
+                <label class="field field-check">
+                  <input type="checkbox" id="notice-pinned"> <span>맨 위에 고정</span>
+                </label>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">공지 등록</button>
+              </div>
+            </form>
+          </details>
+
+          <section class="panel" aria-labelledby="checklist-title">
+            <div class="panel-head">
+              <h2 class="panel-title" id="checklist-title">🎒 준비물 체크리스트</h2>
+              <span class="counter" id="checklist-counter">0 / 0</span>
             </div>
-            <label class="field">
-              <span class="field-label">제목</span>
-              <input id="post-title" class="input" type="text" placeholder="제목을 입력해 주세요" maxlength="60" required>
-            </label>
-            <label class="field">
-              <span class="field-label">내용</span>
-              <textarea id="post-body" class="input textarea" rows="4" placeholder="내용을 입력해 주세요" maxlength="1000" required></textarea>
-            </label>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit">등록하기</button>
+            <p class="panel-sub">우리 팀이 챙긴 항목을 체크하면 가족 모두에게 함께 보여요.</p>
+            <ul class="checklist" id="checklist"><!-- JS --></ul>
+            <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="checklist-progress" style="width:0%"></div></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ═══════════ 여행 계획 ═══════════ -->
+      <section class="view" id="view-plan" aria-labelledby="plan-title" hidden>
+        <div class="container">
+          <header class="page-head">
+            <h1 class="page-title" id="plan-title">🗓️ 여행 계획</h1>
+            <p class="page-sub">장소가 정해지면 시간과 장소는 조금씩 조정될 수 있어요.</p>
+          </header>
+          <div class="banner">
+            <span class="banner-icon" aria-hidden="true">🕰️</span>
+            <p><strong>날짜는 2027년 3월 6일(토) ~ 3월 7일(일), 1박 2일로 확정됐습니다.</strong> 집결 시간·장소는 장소 투표가 끝나면 이 타임라인에 채워집니다.</p>
+          </div>
+          <div class="day-grid" id="plan-days"><!-- JS --></div>
+          <div class="two-col">
+            <section class="panel">
+              <div class="panel-head"><h2 class="panel-title">🏡 장소·숙소 후보</h2><span class="badge badge-blue" id="stay-count">0곳</span></div>
+              <ul class="plain-list" id="stay-list"><!-- JS --></ul>
+              <p class="foot-note">후보와 표는 <a href="#vote" data-nav="vote">투표</a> 화면에서 추가·집계됩니다.</p>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h2 class="panel-title">🚗 이동 안내</h2></div>
+              <ul class="plain-list" id="move-list"><!-- JS --></ul>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ 참여자 ═══════════ -->
+      <section class="view" id="view-members" aria-labelledby="members-title" hidden>
+        <div class="container">
+          <header class="page-head">
+            <h1 class="page-title" id="members-title">👥 참여자</h1>
+            <p class="page-sub">팀별 상태(확정·미정·불참)와 인원, 메모를 여기서 바로 바꿀 수 있어요.</p>
+          </header>
+
+          <div class="attend-summary" id="attend-summary"><!-- JS --></div>
+
+          <section class="team-group">
+            <div class="group-head">
+              <h2 class="group-title">✅ 확정 <span class="counter" id="confirmed-count">0팀</span></h2>
             </div>
-          </form>
-        </section>
+            <div class="team-grid" id="team-grid-confirmed"><!-- JS --></div>
+          </section>
 
-        <div class="board-list" id="post-list"><!-- JS --></div>
-      </div>
-    </section>
+          <section class="team-group">
+            <div class="group-head">
+              <h2 class="group-title">⏳ 미정 <span class="counter" id="pending-count">0팀</span></h2>
+            </div>
+            <p class="group-sub">회신을 기다리는 팀이에요. 확정되면 카드에서 <b>확정</b>을 눌러 주세요.</p>
+            <div class="team-grid" id="team-grid-pending"><!-- JS --></div>
+          </section>
 
-  </main>
+          <section class="team-group" id="declined-group" hidden>
+            <div class="group-head">
+              <h2 class="group-title">🙏 불참 <span class="counter" id="declined-count">0팀</span></h2>
+            </div>
+            <div class="team-grid" id="team-grid-declined"><!-- JS --></div>
+          </section>
 
-  <footer class="footer">
-    <p>🏖️ 우리 가족 여행 · 2027 봄 준비 페이지</p>
-    <p class="footer-sub">문의는 가족 단톡방 또는 게시판에 남겨 주세요.</p>
-  </footer>
+          <p class="foot-note">인원(성인·아이)과 메모는 저장 버튼 없이 입력을 마치면 바로 저장됩니다.</p>
+        </div>
+      </section>
+
+      <!-- ═══════════ 회비 ═══════════ -->
+      <section class="view" id="view-dues" aria-labelledby="dues-title" hidden>
+        <div class="container">
+          <header class="page-head">
+            <h1 class="page-title" id="dues-title">💰 회비·사용내역</h1>
+            <p class="page-sub">입금·지출이 생기면 여기에 바로 기록됩니다.</p>
+          </header>
+
+          <section class="panel rule-card">
+            <div class="panel-head">
+              <h2 class="panel-title">📋 회비 규정</h2>
+              <span class="badge badge-accent">규정</span>
+            </div>
+            <p class="rule-main">2026년 12월부터 <em>매월 10만 원씩</em></p>
+            <p class="rule-sub">확정 팀이 매달 납부합니다. 입금되면 아래 월별 현황에서 팀을 체크해 주세요.</p>
+          </section>
+
+          <div class="money-grid" id="money-summary"><!-- JS --></div>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">월별 입금 현황</h2>
+              <span class="counter" id="deposit-counter">0 / 0팀</span>
+            </div>
+            <div class="month-tabs" id="month-tabs" role="tablist"><!-- JS --></div>
+            <ul class="deposit-list" id="deposit-list"><!-- JS --></ul>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">사용내역</h2>
+              <span class="counter" id="expense-total">0원</span>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr><th scope="col">날짜</th><th scope="col">항목</th><th scope="col" class="num">금액</th><th scope="col">비고</th><th scope="col"></th></tr>
+                </thead>
+                <tbody id="expense-body"></tbody>
+              </table>
+            </div>
+
+            <details class="add-panel" id="expense-add-panel">
+              <summary class="add-summary">➕ 사용내역 추가</summary>
+              <form class="stack-form" id="expense-form">
+                <div class="form-row">
+                  <label class="field">
+                    <span class="field-label">날짜</span>
+                    <input class="input" id="expense-date" type="date" required>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">금액(원)</span>
+                    <input class="input" id="expense-amount" type="number" inputmode="numeric" min="0" step="100" placeholder="0" required>
+                  </label>
+                </div>
+                <label class="field">
+                  <span class="field-label">항목</span>
+                  <input class="input" id="expense-item" type="text" maxlength="80" placeholder="예: 숙소 예약금" required>
+                </label>
+                <label class="field">
+                  <span class="field-label">비고 (선택)</span>
+                  <input class="input" id="expense-note" type="text" maxlength="120" placeholder="예: 야베스네 선결제">
+                </label>
+                <div class="form-actions">
+                  <button class="btn btn-primary" type="submit">추가하기</button>
+                </div>
+              </form>
+            </details>
+          </section>
+        </div>
+      </section>
+
+      <!-- ═══════════ 투표 ═══════════ -->
+      <section class="view" id="view-vote" aria-labelledby="vote-title" hidden>
+        <div class="container">
+          <header class="page-head">
+            <h1 class="page-title" id="vote-title">🗳️ 투표</h1>
+            <p class="page-sub">항목을 누르면 우리 팀 표가 들어갑니다. 같은 항목을 다시 누르면 취소돼요.</p>
+          </header>
+          <div class="poll-wrap" id="poll-wrap"><!-- JS --></div>
+
+          <details class="panel add-panel" id="poll-add-panel">
+            <summary class="add-summary">➕ 새 투표 만들기</summary>
+            <form class="stack-form" id="poll-form">
+              <label class="field">
+                <span class="field-label">투표 제목</span>
+                <input class="input" id="poll-title" type="text" maxlength="60" placeholder="예: 여행 장소 후보" required>
+              </label>
+              <label class="field">
+                <span class="field-label">설명 (선택)</span>
+                <input class="input" id="poll-desc" type="text" maxlength="160" placeholder="예: 마음에 드는 곳 한 곳을 골라 주세요">
+              </label>
+              <label class="field">
+                <span class="field-label">마감 (선택)</span>
+                <input class="input" id="poll-deadline" type="text" maxlength="40" placeholder="예: 2026-12-20 또는 추후 공지">
+              </label>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">투표 만들기</button>
+              </div>
+            </form>
+          </details>
+        </div>
+      </section>
+
+      <!-- ═══════════ 게시판 ═══════════ -->
+      <section class="view" id="view-board" aria-labelledby="board-title" hidden>
+        <div class="container">
+          <header class="page-head">
+            <h1 class="page-title" id="board-title">💬 게시판</h1>
+            <p class="page-sub">궁금한 점, 하고 싶은 이야기를 자유롭게 남겨 주세요.</p>
+          </header>
+
+          <section class="panel">
+            <h2 class="panel-title">✏️ 새 글 쓰기</h2>
+            <form class="stack-form" id="post-form">
+              <div class="form-row">
+                <label class="field">
+                  <span class="field-label">작성자</span>
+                  <select class="input" id="post-author-select"></select>
+                </label>
+                <label class="field" id="post-author-custom-wrap" hidden>
+                  <span class="field-label">이름 직접 입력</span>
+                  <input class="input" id="post-author-custom" type="text" maxlength="20" placeholder="예: 기병이네">
+                </label>
+              </div>
+              <label class="field">
+                <span class="field-label">제목</span>
+                <input class="input" id="post-title" type="text" maxlength="60" placeholder="제목" required>
+              </label>
+              <label class="field">
+                <span class="field-label">내용</span>
+                <textarea class="input textarea" id="post-body" rows="4" maxlength="2000" placeholder="내용" required></textarea>
+              </label>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">등록하기</button>
+              </div>
+            </form>
+          </section>
+
+          <div class="board-list" id="post-list"><!-- JS --></div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <p>🏖️ 우리 가족 여행 · 2027 봄 준비 페이지</p>
+      <p class="footer-sub">문의는 가족 단톡방 또는 게시판에 남겨 주세요.</p>
+    </footer>
+  </div>
 
   <div class="toast" id="toast" role="status" hidden></div>
 
