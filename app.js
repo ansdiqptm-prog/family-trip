@@ -651,24 +651,32 @@ function memberList(teams) {
   return MEMBER_COLS + `<ul class="member-list">` + teams.map(teamRow).join("") + `</ul>`;
 }
 
+/* 미정 팀은 관리자만 건드릴 수 있다 (일반 모드에서는 잠금) */
+function teamLocked(teamId) {
+  return teamStatus(teamId) === "pending" && !isAdmin();
+}
+
 function teamRow(t) {
   const row = state.teams[t.id] || {};
   const status = teamStatus(t.id);
   const memo = String(row.memo || "");
   const open = !!ui.memoOpen[t.id];
+  const locked = teamLocked(t.id);
+  const dis = locked ? " disabled" : "";
+  const lockTitle = locked ? ` title="미정 팀은 관리자 모드에서만 수정할 수 있어요"` : "";
   return `
-    <li class="member-row" data-team="${t.id}">
+    <li class="member-row${locked ? " is-locked" : ""}" data-team="${t.id}">
       <div class="member-line">
         <strong class="member-name" title="${esc(t.name)}">${esc(t.name)}</strong>
-        <select class="member-status is-${status}" data-team-status-select="${t.id}" aria-label="${esc(t.name)} 참여 상태">
+        <select class="member-status is-${status}" data-team-status-select="${t.id}" aria-label="${esc(t.name)} 참여 상태"${dis}${lockTitle}>
           ${STATUS_ORDER.map((s) => `<option value="${s}"${status === s ? " selected" : ""}>${STATUS_LABEL[s]}</option>`).join("")}
         </select>
-        <input class="member-num" type="number" inputmode="numeric" min="0" max="30" value="${row.adults == null ? "" : Number(row.adults)}" placeholder="0" aria-label="${esc(t.name)} 성인" data-team-field="adults" data-team-id="${t.id}">
-        <input class="member-num" type="number" inputmode="numeric" min="0" max="30" value="${row.kids == null ? "" : Number(row.kids)}" placeholder="0" aria-label="${esc(t.name)} 아이" data-team-field="kids" data-team-id="${t.id}">
-        <button class="member-memo-btn${memo ? " is-filled" : ""}" type="button" data-memo-toggle="${t.id}" aria-expanded="${open ? "true" : "false"}" aria-label="${esc(t.name)} 메모">${memo ? "📝" : "＋"}</button>
+        <input class="member-num" type="number" inputmode="numeric" min="0" max="30" value="${row.adults == null ? "" : Number(row.adults)}" placeholder="0" aria-label="${esc(t.name)} 성인" data-team-field="adults" data-team-id="${t.id}"${dis}${lockTitle}>
+        <input class="member-num" type="number" inputmode="numeric" min="0" max="30" value="${row.kids == null ? "" : Number(row.kids)}" placeholder="0" aria-label="${esc(t.name)} 아이" data-team-field="kids" data-team-id="${t.id}"${dis}${lockTitle}>
+        <button class="member-memo-btn${memo ? " is-filled" : ""}" type="button" data-memo-toggle="${t.id}" aria-expanded="${open ? "true" : "false"}" aria-label="${esc(t.name)} 메모"${dis}${lockTitle}>${memo ? "📝" : "＋"}</button>
       </div>
       ${memo && !open ? `<p class="member-memo-line" data-memo-toggle="${t.id}">${esc(memo)}</p>` : ""}
-      ${open ? `<div class="member-memo-edit"><input class="input" type="text" maxlength="60" value="${esc(memo)}" placeholder="메모 (예: 늦게 도착, 아이 2명)" aria-label="${esc(t.name)} 메모 입력" data-team-field="memo" data-team-id="${t.id}"></div>` : ""}
+      ${open ? `<div class="member-memo-edit"><input class="input" type="text" maxlength="60" value="${esc(memo)}" placeholder="메모 (예: 늦게 도착, 아이 2명)" aria-label="${esc(t.name)} 메모 입력" data-team-field="memo" data-team-id="${t.id}"${dis}${lockTitle}></div>` : ""}
     </li>`;
 }
 
@@ -699,6 +707,12 @@ function renderMembers() {
 
   $("#team-grid-confirmed").innerHTML = confirmed.length ? memberList(confirmed) : `<p class="empty">확정된 팀이 없습니다.</p>`;
   $("#team-grid-pending").innerHTML = pending.length ? memberList(pending) : `<p class="empty">미정 팀이 없습니다.</p>`;
+  const pendingSub = $("#pending-sub");
+  if (pendingSub) {
+    pendingSub.innerHTML = isAdmin()
+      ? "회신을 기다리는 팀이에요. 확정되면 상태를 <b>확정</b>으로 바꿔 주세요."
+      : "회신을 기다리는 팀이에요. <b>미정 팀 정보는 관리자만 바꿀 수 있어요.</b>";
+  }
   $("#declined-group").hidden = declined.length === 0;
   $("#team-grid-declined").innerHTML = declined.length ? memberList(declined) : "";
 }
@@ -933,9 +947,10 @@ function renderSheet() {
 
   body.innerHTML = (devTeam
     ? `<p class="sheet-lock-note">📱 이 기기에서는 이미 <b>${esc(devName)}</b> 팀으로 투표했어요. 다른 팀으로는 바꿀 수 없고, 항목을 누르면 표가 그 항목으로 옮겨져요.</p>`
-    : "") + groups.map((g) => {
+    : "") + (!isAdmin() ? `<p class="sheet-lock-note">⏳ <b>미정</b> 팀은 관리자 모드에서만 선택할 수 있어요.</p>` : "") + groups.map((g) => {
     const teams = teamsByStatus(g.status);
     if (!teams.length) return "";
+    const pendingLock = g.status === "pending" && !isAdmin();
     return `
       <div class="sheet-group">
         <p class="sheet-group-title"><span class="sg-ico" aria-hidden="true">${g.icon}</span>${g.label} <span class="sg-count">${teams.length}팀</span></p>
@@ -943,9 +958,13 @@ function renderSheet() {
           ${teams.map((t) => {
             const on = votes[t.id] === optionId;
             const locked = !!devTeam && devTeam !== t.id;
-            return `<button type="button" class="sheet-chip ${on ? "is-on" : ""}${locked ? " is-locked" : ""}" data-sheet-poll="${esc(pollId)}" data-sheet-option="${esc(optionId)}" data-sheet-team="${esc(t.id)}" aria-pressed="${on}"${locked ? " disabled aria-disabled=\"true\" title=\"이 기기는 이미 " + esc(devName) + " 팀으로 투표했어요\"" : ""}>
+            const off = locked || pendingLock;
+            const title = locked
+              ? `이 기기는 이미 ${esc(devName)} 팀으로 투표했어요`
+              : (off ? "미정 팀은 관리자 모드에서만 선택할 수 있어요" : "");
+            return `<button type="button" class="sheet-chip ${on ? "is-on" : ""}${off ? " is-locked" : ""}" data-sheet-poll="${esc(pollId)}" data-sheet-option="${esc(optionId)}" data-sheet-team="${esc(t.id)}" aria-pressed="${on}"${off ? " disabled aria-disabled=\"true\" title=\"" + title + "\"" : ""}>
               <span class="chip-name">${esc(t.name)}</span>
-              ${on ? `<span class="chip-mark">선택됨</span>` : (locked ? `<span class="chip-lock">잠금</span>` : "")}
+              ${on ? `<span class="chip-mark">선택됨</span>` : (locked ? `<span class="chip-lock">잠금</span>` : (pendingLock ? `<span class="chip-lock">미정 잠금</span>` : ""))}
             </button>`;
           }).join("")}
         </div>
@@ -955,6 +974,11 @@ function renderSheet() {
 
 async function voteFromSheet(pollId, optionId, teamId) {
   const name = teamName(teamId) || "해당 팀";
+  if (teamStatus(teamId) === "pending" && !isAdmin()) {
+    closeVoteSheet();
+    toast("미정 팀은 관리자 모드에서만 선택할 수 있어요");
+    return;
+  }
   const votes = pollVotes(pollId);
   const devTeam = liveDeviceTeam(pollId);
   if (devTeam && devTeam !== teamId) {
@@ -1140,6 +1164,7 @@ function bindEvents() {
     const statusBtn = e.target.closest("[data-team-status]");
     if (statusBtn) {
       const id = statusBtn.dataset.teamStatus;
+      if (teamLocked(id)) return;
       const status = statusBtn.dataset.status;
       write(`/teams/${id}/status`, status, `${teamName(id)} → ${STATUS_LABEL[status]}`).then((ok) => {
         if (ok) renderMembers();
@@ -1150,6 +1175,7 @@ function bindEvents() {
     const memoToggle = e.target.closest("[data-memo-toggle]");
     if (memoToggle) {
       const id = memoToggle.dataset.memoToggle;
+      if (teamLocked(id)) { toast("미정 팀 메모는 관리자 모드에서만 수정할 수 있어요"); return; }
       ui.memoOpen[id] = !ui.memoOpen[id];
       renderMembers();
       if (ui.memoOpen[id]) {
@@ -1266,6 +1292,7 @@ function bindEvents() {
 
     if (t.matches("[data-team-status-select]")) {
       const id = t.dataset.teamStatusSelect;
+      if (teamLocked(id)) { renderMembers(); return; }
       const status = t.value;
       write(`/teams/${id}/status`, status, `${teamName(id)} → ${STATUS_LABEL[status]}`).then((ok) => {
         if (ok) renderMembers();
@@ -1283,6 +1310,7 @@ function bindEvents() {
 
     if (t.matches("[data-team-field]")) {
       const teamId = t.dataset.teamId;
+      if (teamLocked(teamId)) { renderMembers(); return; }
       const field = t.dataset.teamField;
       let value = t.value;
       if (field === "adults" || field === "kids") {
