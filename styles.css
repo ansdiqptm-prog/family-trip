@@ -28,6 +28,8 @@
 
 * { box-sizing: border-box; }
 
+[hidden] { display: none !important; }
+
 html { -webkit-text-size-adjust: 100%; }
 
 body {
@@ -412,7 +414,8 @@ img { max-width: 100%; display: block; }
 .seg-btn.is-on { background: var(--paper); color: var(--accent-dark); box-shadow: 0 1px 4px rgba(80, 58, 40, .12); }
 .people { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
 .num-field { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-2); font-weight: 700; }
-.num-field input {
+.num-field span { white-space: nowrap; }
+.num-field input { flex: 1; min-width: 0;
   width: 100%; min-height: 36px; padding: 4px 9px;
   border: 1px solid var(--line); border-radius: 9px; background: #fff;
   font: inherit; font-size: 13px; text-align: center;
@@ -539,6 +542,13 @@ img { max-width: 100%; display: block; }
   box-shadow: var(--shadow-lg);
 }
 .toast[hidden] { display: none; }
+
+/* ── 좁은 화면: 인라인 폼은 줄바꿈 ─────────────────────── */
+@media (max-width: 520px) {
+  .inline-form { flex-wrap: wrap; }
+  .inline-form .input { flex: 1 1 100%; }
+  .inline-form .btn { flex: 1 1 100%; }
+}
 
 /* ── 모바일 헤더: 브랜드 줄 + 탭 줄 ───────────────────── */
 @media (max-width: 719px) {
