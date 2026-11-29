@@ -489,7 +489,7 @@ function renderHome() {
     <a class="stat" href="#vote" data-nav="vote">
       <p class="stat-label">진행 중 투표</p>
       <p class="stat-value">${polls.length}<small>개</small></p>
-      <p class="stat-note">후보 ${optionCount}곳 · ${latestVoteTeams.size}팀 참여</p>
+      <p class="stat-note">항목 ${optionCount}개 · ${latestVoteTeams.size}팀 참여</p>
     </a>
     <a class="stat" href="#board" data-nav="board">
       <p class="stat-label">최근 글</p>
@@ -514,7 +514,7 @@ function renderHome() {
 
   const quick = [
     { nav: "notices", emoji: "📢", title: "공지사항", sub: `공지 ${notices.length}건 · 새 공지 등록` },
-    { nav: "vote", emoji: "🗳️", title: "투표", sub: `후보 ${optionCount}곳` },
+    { nav: "vote", emoji: "🗳️", title: "투표", sub: polls.length ? `${polls.length}건 진행 중` : "진행 중인 투표 없음" },
     { nav: "members", emoji: "👥", title: "참여자", sub: `확정 ${confirmed} · 미정 ${pending}` },
     { nav: "dues", emoji: "💰", title: "회비", sub: `입금 ${won(inSum)}` },
     { nav: "board", emoji: "💬", title: "게시판", sub: `글 ${posts.length}건` }
