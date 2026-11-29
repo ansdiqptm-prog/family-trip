@@ -343,44 +343,66 @@ img { max-width: 100%; display: block; }
 .attend-value { font-size: 22px; font-weight: 900; letter-spacing: -.03em; }
 .attend-names { color: var(--ink-2); font-size: 11.5px; }
 
-.team-group { margin-top: 18px; }
-.group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
-.group-title { display: flex; align-items: center; gap: 7px; font-size: 15px; }
-.group-sub { margin: -3px 0 9px; color: var(--ink-3); font-size: 12.5px; }
-.team-grid { display: grid; gap: 9px; }
-.team-card {
-  padding: 12px 13px; border: 1px solid var(--line); border-radius: var(--radius-sm);
-  background: var(--paper); box-shadow: var(--shadow);
+.team-group { margin-top: 13px; }
+.group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.group-title { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.group-sub { margin: -2px 0 6px; color: var(--ink-3); font-size: 11.5px; }
+.team-grid { display: grid; gap: 6px; }
+
+/* 참여자: 컴팩트 1줄 리스트 */
+.member-head,
+.member-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px 36px 36px 28px;
+  align-items: center; gap: 5px;
 }
-.team-top { display: flex; align-items: center; gap: 8px; }
-.team-name { font-size: 14.5px; letter-spacing: -.01em; }
-.team-top .badge { margin-left: auto; }
-.seg {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
-  margin-top: 9px; padding: 3px; border-radius: 10px; background: var(--cream-2);
+.member-head {
+  padding: 0 8px 3px; color: var(--ink-3);
+  font-size: 10.5px; font-weight: 800; letter-spacing: .03em;
 }
-.seg-btn {
-  min-height: 32px; border: 0; border-radius: 8px;
-  background: transparent; color: var(--ink-2);
-  font-size: 12.5px; font-weight: 800; cursor: pointer;
+.member-head span:nth-child(n+2) { text-align: center; }
+.member-list { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.member-row {
+  padding: 2px 8px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--paper); box-shadow: 0 1px 2px rgba(28, 58, 38, .05);
 }
-.seg-btn.is-on { background: var(--paper); color: var(--accent-dark); box-shadow: 0 1px 4px rgba(28, 58, 38, .12); }
-.people { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
-.num-field { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-2); font-weight: 700; }
-.num-field span { white-space: nowrap; }
-.num-field input { flex: 1; min-width: 0;
-  width: 100%; min-height: 36px; padding: 4px 9px;
-  border: 1px solid var(--line); border-radius: 9px; background: #fff;
-  font: inherit; font-size: 13px; text-align: center;
+.member-line { min-height: 32px; }
+.member-name {
+  font-size: 12.5px; font-weight: 800; letter-spacing: -.02em; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.num-field input:focus { outline: none; border-color: var(--accent); }
-.memo-field { display: block; margin-top: 8px; }
-.memo-field input {
-  width: 100%; min-height: 36px; padding: 5px 10px;
-  border: 1px solid var(--line); border-radius: 9px; background: #fff;
-  font: inherit; font-size: 12.5px; color: var(--ink);
+.member-status {
+  width: 100%; min-height: 26px; padding: 0 2px;
+  border: 1px solid var(--line); border-radius: 7px; background: #fff;
+  color: var(--ink-2); font: inherit; font-size: 11px; font-weight: 800;
+  text-align: center; text-align-last: center; cursor: pointer;
 }
-.memo-field input:focus { outline: none; border-color: var(--accent); }
+.member-status.is-confirmed { background: #ecf7f0; border-color: #c4e1d1; color: #1f6b46; }
+.member-status.is-pending { background: #fdf7e9; border-color: #f0e0bd; color: #8a6a1f; }
+.member-status.is-declined { background: #f1f2f1; border-color: #dcdfdc; color: #6f7770; }
+.member-status:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(47, 122, 86, .16); }
+.member-num {
+  width: 100%; min-height: 26px; padding: 0 1px;
+  border: 1px solid var(--line); border-radius: 7px; background: #fff;
+  color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; text-align: center;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.member-num::-webkit-outer-spin-button,
+.member-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.member-num:focus { outline: none; border-color: var(--accent); }
+.member-memo-btn {
+  width: 100%; min-height: 26px; padding: 0;
+  border: 1px solid var(--line); border-radius: 7px; background: #fff;
+  color: var(--ink-3); font-size: 11px; line-height: 1; cursor: pointer;
+}
+.member-memo-btn.is-filled { border-color: #cde3d6; background: var(--accent-soft); color: var(--accent-dark); }
+.member-memo-line {
+  margin: 0 0 3px; color: var(--ink-3); font-size: 10.5px; line-height: 1.4;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.member-memo-edit { margin: 0 0 3px; }
+.member-memo-edit .input { min-height: 30px; padding: 3px 9px; font-size: 12px; border-radius: 7px; }
+.member-memo-edit + .member-line { min-height: 32px; }
 
 /* ── 회비 ─────────────────────────────────────────────── */
 .rule-card { background: linear-gradient(160deg, #f2faf4, var(--paper) 70%); border-color: #d3e7da; }
@@ -620,7 +642,6 @@ body.sheet-open { overflow: hidden; }
   .facts { grid-template-columns: repeat(2, 1fr); }
   .stats { grid-template-columns: repeat(4, 1fr); }
   .quick-grid { grid-template-columns: repeat(3, 1fr); }
-  .team-grid { grid-template-columns: repeat(2, 1fr); }
   .hero-title { font-size: 30px; }
 }
 
@@ -630,7 +651,6 @@ body.sheet-open { overflow: hidden; }
   .topbar-inner { padding: 12px 20px 10px; }
   .syncbar { padding: 0 20px 10px; }
   .hero { padding: 36px 20px 42px; }
-  .team-grid { grid-template-columns: repeat(3, 1fr); }
   .notice-list { grid-template-columns: 1fr 1fr; }
 }
 

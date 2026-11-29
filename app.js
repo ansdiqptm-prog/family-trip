@@ -160,7 +160,8 @@ const ui = {
   commentAuthor: store.get(CONFIG.commentAuthorKey, ""),
   commentAuthorCustom: store.get(CONFIG.commentAuthorCustomKey, ""),
   sheet: null,       // { pollId, optionId }
-  sheetReturn: null  // 시트를 닫을 때 초점을 돌려줄 요소
+  sheetReturn: null, // 시트를 닫을 때 초점을 돌려줄 요소
+  memoOpen: {}       // 참여자 메모 편집을 펼친 팀
 };
 
 function teamMeta(id) {
@@ -540,33 +541,34 @@ function kidSum(teams) {
   return teams.reduce((s, t) => s + (Number((state.teams[t.id] || {}).kids) || 0), 0);
 }
 
-function teamCard(t) {
+const MEMBER_COLS = `
+  <div class="member-head" aria-hidden="true">
+    <span>팀</span><span>상태</span><span>성인</span><span>아이</span><span>메모</span>
+  </div>`;
+
+function memberList(teams) {
+  return MEMBER_COLS + `<ul class="member-list">` + teams.map(teamRow).join("") + `</ul>`;
+}
+
+function teamRow(t) {
   const row = state.teams[t.id] || {};
   const status = teamStatus(t.id);
+  const memo = String(row.memo || "");
+  const open = !!ui.memoOpen[t.id];
   return `
-    <article class="team-card" data-team="${t.id}">
-      <header class="team-top">
-        <strong class="team-name">${esc(t.name)}</strong>
-        <span class="badge ${status === "confirmed" ? "badge-green" : status === "declined" ? "badge-gray" : "badge-amber"}">${STATUS_LABEL[status]}</span>
-      </header>
-      <div class="seg" role="group" aria-label="${esc(t.name)} 참여 상태">
-        ${STATUS_ORDER.map((s) => `
-          <button type="button" class="seg-btn ${status === s ? "is-on" : ""}" data-team-status="${t.id}" data-status="${s}">${STATUS_LABEL[s]}</button>
-        `).join("")}
+    <li class="member-row" data-team="${t.id}">
+      <div class="member-line">
+        <strong class="member-name" title="${esc(t.name)}">${esc(t.name)}</strong>
+        <select class="member-status is-${status}" data-team-status-select="${t.id}" aria-label="${esc(t.name)} 참여 상태">
+          ${STATUS_ORDER.map((s) => `<option value="${s}"${status === s ? " selected" : ""}>${STATUS_LABEL[s]}</option>`).join("")}
+        </select>
+        <input class="member-num" type="number" inputmode="numeric" min="0" max="30" value="${row.adults == null ? "" : Number(row.adults)}" placeholder="0" aria-label="${esc(t.name)} 성인" data-team-field="adults" data-team-id="${t.id}">
+        <input class="member-num" type="number" inputmode="numeric" min="0" max="30" value="${row.kids == null ? "" : Number(row.kids)}" placeholder="0" aria-label="${esc(t.name)} 아이" data-team-field="kids" data-team-id="${t.id}">
+        <button class="member-memo-btn${memo ? " is-filled" : ""}" type="button" data-memo-toggle="${t.id}" aria-expanded="${open ? "true" : "false"}" aria-label="${esc(t.name)} 메모">${memo ? "📝" : "＋"}</button>
       </div>
-      <div class="people">
-        <label class="num-field"><span>성인</span>
-          <input type="number" inputmode="numeric" min="0" max="30" value="${row.adults == null ? "" : Number(row.adults)}" placeholder="0" data-team-field="adults" data-team-id="${t.id}">
-        </label>
-        <label class="num-field"><span>아이</span>
-          <input type="number" inputmode="numeric" min="0" max="30" value="${row.kids == null ? "" : Number(row.kids)}" placeholder="0" data-team-field="kids" data-team-id="${t.id}">
-        </label>
-      </div>
-      <label class="memo-field"><span class="sr-only">메모</span>
-        <input type="text" maxlength="60" value="${esc(row.memo || "")}" placeholder="메모 (예: 늦게 도착, 아이 2명)" data-team-field="memo" data-team-id="${t.id}">
-      </label>
-    </article>
-  `;
+      ${memo && !open ? `<p class="member-memo-line" data-memo-toggle="${t.id}">${esc(memo)}</p>` : ""}
+      ${open ? `<div class="member-memo-edit"><input class="input" type="text" maxlength="60" value="${esc(memo)}" placeholder="메모 (예: 늦게 도착, 아이 2명)" aria-label="${esc(t.name)} 메모 입력" data-team-field="memo" data-team-id="${t.id}"></div>` : ""}
+    </li>`;
 }
 
 function renderMembers() {
@@ -594,10 +596,10 @@ function renderMembers() {
     </article>
   `;
 
-  $("#team-grid-confirmed").innerHTML = confirmed.length ? confirmed.map(teamCard).join("") : `<p class="empty">확정된 팀이 없습니다.</p>`;
-  $("#team-grid-pending").innerHTML = pending.length ? pending.map(teamCard).join("") : `<p class="empty">미정 팀이 없습니다.</p>`;
+  $("#team-grid-confirmed").innerHTML = confirmed.length ? memberList(confirmed) : `<p class="empty">확정된 팀이 없습니다.</p>`;
+  $("#team-grid-pending").innerHTML = pending.length ? memberList(pending) : `<p class="empty">미정 팀이 없습니다.</p>`;
   $("#declined-group").hidden = declined.length === 0;
-  $("#team-grid-declined").innerHTML = declined.map(teamCard).join("");
+  $("#team-grid-declined").innerHTML = declined.length ? memberList(declined) : "";
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -948,6 +950,18 @@ function bindEvents() {
       return;
     }
 
+    const memoToggle = e.target.closest("[data-memo-toggle]");
+    if (memoToggle) {
+      const id = memoToggle.dataset.memoToggle;
+      ui.memoOpen[id] = !ui.memoOpen[id];
+      renderMembers();
+      if (ui.memoOpen[id]) {
+        const input = $('#view-members [data-team-field="memo"][data-team-id="' + id + '"]');
+        if (input) { try { input.focus({ preventScroll: true }); } catch (err) { input.focus(); } }
+      }
+      return;
+    }
+
     const noticeDel = e.target.closest("[data-notice-del]");
     if (noticeDel) {
       if (!confirm("이 공지를 삭제할까요?")) return;
@@ -1029,6 +1043,14 @@ function bindEvents() {
   document.addEventListener("change", (e) => {
     const t = e.target;
 
+    if (t.matches("[data-team-status-select]")) {
+      const id = t.dataset.teamStatusSelect;
+      const status = t.value;
+      write(`/teams/${id}/status`, status, `${teamName(id)} → ${STATUS_LABEL[status]}`).then((ok) => {
+        if (ok) renderMembers();
+      });
+      return;
+    }
     if (t.matches("[data-dues-team]")) {
       const teamId = t.dataset.duesTeam;
       const month = t.dataset.duesMonth;
