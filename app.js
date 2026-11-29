@@ -861,10 +861,11 @@ function isEditing(root) {
   if (!root) return false;
   const a = document.activeElement;
   if (!a || !root.contains(a)) return false;
-  if (a.tagName === "TEXTAREA") return true;
-  if (a.tagName !== "INPUT") return false;
-  // 글자를 입력 중인 칸만 보호한다 (체크박스·버튼은 다시 그려도 된다)
-  return ["text", "number", "search", "password", "email", "tel", "url", "date", ""].indexOf(a.type) !== -1;
+  // 글자를 입력 중인 칸만 보호한다 (비어 있거나 체크박스·버튼이면 다시 그려도 된다)
+  const isText = a.tagName === "TEXTAREA" ||
+    (a.tagName === "INPUT" && ["text", "number", "search", "password", "email", "tel", "url", "date", ""].indexOf(a.type) !== -1);
+  if (!isText) return false;
+  return String(a.value || "") !== "";
 }
 
 function renderAll() {
