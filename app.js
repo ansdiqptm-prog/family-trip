@@ -213,30 +213,6 @@ const DATA = {
     }
   ],
 
-  // 게시판이 비어 있을 때 한 번만 올리는 인사 글
-  boardSeed: [
-    {
-      id: "seed1",
-      author: "기병이네",
-      title: "장소 답사 다녀왔습니다",
-      body: "가평 풀빌라랑 양평 펜션 둘 다 보고 왔어요.\n8팀이 묵기에는 가평 쪽이 넓어서 좋았습니다. 사진은 단톡방에 올려둘게요.",
-      ts: new Date("2026-11-27T20:10:00+09:00").getTime(),
-      comments: [
-        { id: "c1", author: "애경이네", body: "사진 잘 봤어요! 가평 좋네요 👍", ts: new Date("2026-11-27T21:02:00+09:00").getTime() },
-        { id: "c2", author: "에스라네", body: "주차 자리도 괜찮았나요?", ts: new Date("2026-11-27T22:15:00+09:00").getTime() }
-      ]
-    },
-    {
-      id: "seed2",
-      author: "문희네",
-      title: "공용 준비물은 저희가 챙길게요",
-      body: "숯, 그릴, 종이컵 같은 공용 준비물은 저희가 챙기겠습니다.\n각 팀은 개인 준비물만 챙겨 오시면 됩니다 :)",
-      ts: new Date("2026-11-28T09:40:00+09:00").getTime(),
-      comments: [
-        { id: "c3", author: "경민이네", body: "감사합니다! 저희는 보드게임 챙겨갈게요.", ts: new Date("2026-11-28T10:05:00+09:00").getTime() }
-      ]
-    }
-  ]
 };
 
 /* ─────────────────────────────────────────────────────────
@@ -441,26 +417,9 @@ const db = {
       return false;
     }
     this.state.connected = true;
-    await this.ensureSeed();
     renderAll();
     this.startLive();
     return true;
-  },
-
-  async ensureSeed() {
-    try {
-      if (this.state.board && Object.keys(this.state.board).length) return;
-      const seeded = await this.fetchJson("/meta/seeded.json");
-      const val = await seeded.json().catch(() => null);
-      if (val) return;
-      for (const p of DATA.boardSeed) {
-        const post = { author: p.author, title: p.title, body: p.body, ts: p.ts, comments: {} };
-        (p.comments || []).forEach((c) => { post.comments[uid()] = { author: c.author, body: c.body, ts: c.ts }; });
-        await this.put("/board/" + uid() + ".json", post);
-      }
-      await this.put("/meta/seeded.json", true);
-      await this.readAll();
-    } catch (e) { /* 시드는 실패해도 글쓰기는 계속 */ }
   },
 
   startLive() {
