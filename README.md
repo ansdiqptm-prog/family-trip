@@ -50,7 +50,6 @@ office_fam_7x9k2m4p8q/family_trip_2027/
   board/{postId}                   = { author, teamId, title, body, ts }
   board/{postId}/comments/{cid}    = { author, body, ts }
   checklist/{itemId}/{teamId}      = ts            # 우리 팀이 챙긴 준비물
-  meta/seeded                      = true          # 인사 글 시드 1회 여부
 ```
 
 - 로그인하지 않으면 페이지는 열리지만 투표·글쓰기·준비물은 저장되지 않고 "내 기기에서만 보기"로 동작합니다.
