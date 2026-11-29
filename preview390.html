@@ -10,6 +10,17 @@
   .cap { padding: 6px 8px; color: #4a5a4e; background: #eef3ea; border-bottom: 1px solid #d3ded0; }
   iframe { display: block; width: 390px; height: 780px; border: 0; }
 </style>
+<script>
+  // 390px 검증용 임시 파일: ?reset=1 이면 입장 잠금·기기 투표 기록을 지우고 게이트부터 확인한다.
+  try {
+    if (new URLSearchParams(location.search).get("reset") === "1") {
+      localStorage.removeItem("familyTrip2027.unlocked.v2");
+      localStorage.removeItem("familyTrip2027.deviceVotes.v1");
+      localStorage.removeItem("familyTrip2027.author.v2");
+      localStorage.removeItem("familyTrip2027.commentAuthor.v1");
+    }
+  } catch (e) {}
+</script>
 </head>
 <body>
   <div class="wrap">
