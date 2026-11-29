@@ -180,8 +180,8 @@ img { max-width: 100%; display: block; }
 .admin-btn.is-on {
   border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark);
 }
-.admin-backdrop { align-items: center; padding: 20px; }
-.admin-sheet {
+.sheet-backdrop.admin-backdrop { align-items: center; padding: 20px; }
+.sheet.admin-sheet {
   max-width: 348px; border-radius: 22px;
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
 }
