@@ -12,7 +12,8 @@
   <iframe id="pv" src="./index.html" title="family-trip 390 preview"></iframe>
   <script>
     const sec = new URLSearchParams(location.search).get("sec");
-    if (sec) document.getElementById("pv").src = "./index.html#" + sec;
+    const pv = document.getElementById("pv");
+    pv.src = "./index.html?pv=" + Date.now() + (sec ? "#" + sec : "");
   </script>
 </body>
 </html>
