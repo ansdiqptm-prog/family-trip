@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2f7a56">
   <meta name="description" content="2027년 3월 6일~7일 우리 가족·친척 봄 여행 준비 페이지 — 공지, 참여자, 회비, 투표, 게시판">
   <title>우리 가족 여행 · 2027 봄</title>
-  <link rel="stylesheet" href="styles.css?v=20261130l">
+  <link rel="stylesheet" href="styles.css?v=20261130o">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏖️</text></svg>">
 </head>
 <body>
@@ -47,10 +47,6 @@
         </nav>
       </div>
       <div class="syncbar" id="syncbar">
-        <label class="syncbar-team" for="my-team">
-          <span>우리 팀</span>
-          <select id="my-team" class="input input-sm"></select>
-        </label>
         <span class="conn" id="conn-badge">연결 확인 중…</span>
         <button class="btn-mini" id="refresh-btn" type="button" title="새로고침">↻</button>
       </div>
@@ -252,7 +248,7 @@
         <div class="container">
           <header class="page-head">
             <h1 class="page-title" id="vote-title">🗳️ 투표</h1>
-            <p class="page-sub">항목을 누르면 우리 팀 표가 들어갑니다. 같은 항목을 다시 누르면 취소돼요.</p>
+            <p class="page-sub">항목을 누르면 <b>누가 투표하나요?</b> 창이 열려요. 이름을 한 번 누르면 바로 투표되고, 다시 누르면 취소됩니다.</p>
           </header>
           <div class="poll-wrap" id="poll-wrap"><!-- JS --></div>
 
@@ -326,8 +322,24 @@
     </footer>
   </div>
 
+  <!-- ── 투표: 누가 투표하나요? 시트 ─────────────────────── -->
+  <div class="sheet-backdrop" id="vote-sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" aria-describedby="sheet-sub">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <div class="sheet-head-text">
+          <h2 class="sheet-title" id="sheet-title">누가 투표하나요?</h2>
+          <p class="sheet-sub" id="sheet-sub"></p>
+        </div>
+        <button class="sheet-close" type="button" id="sheet-close" aria-label="닫기">✕</button>
+      </header>
+      <div class="sheet-body" id="sheet-body"><!-- JS --></div>
+      <p class="sheet-foot">이름을 한 번 누르면 바로 투표되고 창이 닫혀요. <b>선택됨</b> 이름을 다시 누르면 취소됩니다.<br>다른 항목에 표를 둔 팀은 새 항목으로 옮겨져요.</p>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script src="app.js?v=20261130j"></script>
+  <script src="app.js?v=20261130o"></script>
 </body>
 </html>

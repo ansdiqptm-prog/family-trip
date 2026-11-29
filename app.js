@@ -143,8 +143,11 @@ const state = {
 const ui = {
   view: "home",
   duesMonth: TOUR.duesMonths[0],
+  // 예전 상단 '우리 팀' 선택값이 남아 있으면 게시판 작성자 기본값으로만 쓴다 (화면에는 없음)
   myTeam: store.get(CONFIG.teamKey, ""),
-  author: store.get(CONFIG.authorKey, "")
+  author: store.get(CONFIG.authorKey, ""),
+  sheet: null,       // { pollId, optionId }
+  sheetReturn: null  // 시트를 닫을 때 초점을 돌려줄 요소
 };
 
 function teamMeta(id) {
@@ -358,19 +361,8 @@ function commentList(post) {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑦ 공통 렌더 — 팀 선택 · 연결 상태
+   ⑦ 공통 렌더 — 연결 상태
    ───────────────────────────────────────────────────────── */
-function renderTeamSelect() {
-  const sel = $("#my-team");
-  if (!sel) return;
-  if (!sel.dataset.built) {
-    sel.innerHTML = `<option value="">우리 팀 선택</option>` +
-      TEAMS.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
-    sel.dataset.built = "1";
-  }
-  if (sel.value !== myTeamId()) sel.value = myTeamId();
-}
-
 function renderSyncbar() {
   const badge = $("#conn-badge");
   if (!badge) return;
@@ -644,14 +636,12 @@ function renderVote() {
   if (isEditing(root)) return;
 
   const polls = pollList();
-  const myId = myTeamId();
 
   $("#poll-wrap").innerHTML = polls.length
     ? polls.map((poll) => {
       const options = pollOptions(poll);
       const votes = pollVotes(poll.id);
       const totalVotes = Object.keys(votes).length;
-      const myVote = myId ? votes[myId] : "";
       return `
         <section class="panel poll" data-poll="${esc(poll.id)}">
           <div class="poll-head">
@@ -661,27 +651,29 @@ function renderVote() {
             </div>
             <span class="badge badge-blue">${totalVotes}팀 참여</span>
           </div>
-          <p class="poll-meta">마감 ${esc(poll.deadline || "추후 공지")} · 팀당 한 표 · 같은 항목을 다시 누르면 취소</p>
+          <p class="poll-meta">마감 ${esc(poll.deadline || "추후 공지")} · 팀당 한 표 · 항목을 누르면 이름 선택 창이 열려요</p>
           <ul class="option-list">
             ${options.length ? options.map((o) => {
               const voters = optionVoters(poll.id, o.id);
               const pct = totalVotes ? Math.round((voters.length / totalVotes) * 100) : 0;
-              const mine = myVote === o.id;
+              const noteParts = [];
+              if (o.note) noteParts.push(esc(o.note));
+              if (voters.length) noteParts.push(esc(voters.map((t) => teamName(t) || "?").join(", ")));
               return `
-                <li class="option ${mine ? "is-mine" : ""}">
-                  <button type="button" class="option-btn" data-vote-poll="${esc(poll.id)}" data-vote-option="${esc(o.id)}" ${myId ? "" : "disabled"}>
+                <li class="option">
+                  <button type="button" class="option-btn" data-vote-poll="${esc(poll.id)}" data-vote-option="${esc(o.id)}" aria-haspopup="dialog">
                     <span class="option-bar" style="width:${pct}%"></span>
                     <span class="option-main">
-                      <span class="option-label">${mine ? "✅ " : ""}${esc(o.label)}</span>
-                      <span class="option-note">${esc(o.note || "")}${voters.length ? ` · ${esc(voters.map((t) => teamName(t) || "?").join(", "))}` : ""}</span>
+                      <span class="option-label">${esc(o.label)}</span>
+                      ${noteParts.length ? `<span class="option-note">${noteParts.join(" · ")}</span>` : ""}
                     </span>
                     <span class="option-count">${voters.length}표</span>
+                    <span class="option-caret" aria-hidden="true">›</span>
                   </button>
                   <button class="icon-btn option-del" type="button" data-option-del-poll="${esc(poll.id)}" data-option-del="${esc(o.id)}" aria-label="후보 삭제">✕</button>
                 </li>`;
             }).join("") : `<li><p class="empty">아직 후보가 없습니다. 아래에서 첫 후보를 추가해 주세요.</p></li>`}
           </ul>
-          ${myId ? "" : `<p class="hint">위쪽 <b>우리 팀</b>을 먼저 골라 주세요. 고르면 투표할 수 있어요.</p>`}
           <form class="inline-form" data-option-form="${esc(poll.id)}">
             <input class="input input-sm" type="text" maxlength="40" placeholder="새 후보 (예: 양평 펜션)" data-option-label required>
             <input class="input input-sm" type="text" maxlength="60" placeholder="설명 (선택)" data-option-note>
@@ -690,10 +682,95 @@ function renderVote() {
         </section>`;
     }).join("")
     : `<p class="empty">아직 투표가 없습니다. 아래 <b>새 투표 만들기</b>로 첫 투표를 만들어 주세요.</p>`;
+
+  renderSheet();
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑭ 게시판
+   ⑭ 투표: '누가 투표하나요?' 시트
+   항목을 탭했을 때만 열리고, 이름 칩 1탭으로 바로 투표한다.
+   ───────────────────────────────────────────────────────── */
+function openVoteSheet(pollId, optionId, opener) {
+  const poll = state.polls[pollId];
+  const opt = poll && (poll.options || {})[optionId];
+  if (!poll || !opt) return;
+  const backdrop = $("#vote-sheet");
+  if (!backdrop) return;
+
+  ui.sheet = { pollId, optionId };
+  ui.sheetReturn = opener || document.activeElement;
+  backdrop.hidden = false;
+  document.body.classList.add("sheet-open");
+  renderSheet();
+
+  const first = $(".sheet-chip", $("#sheet-body")) || $("#sheet-close");
+  if (first) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
+}
+
+function closeVoteSheet() {
+  const backdrop = $("#vote-sheet");
+  if (!backdrop || backdrop.hidden) return;
+  backdrop.hidden = true;
+  document.body.classList.remove("sheet-open");
+  const back = ui.sheetReturn;
+  ui.sheet = null;
+  ui.sheetReturn = null;
+  if (back && document.contains(back)) { try { back.focus({ preventScroll: true }); } catch (e) {} }
+}
+
+function renderSheet() {
+  const backdrop = $("#vote-sheet");
+  const body = $("#sheet-body");
+  if (!backdrop || backdrop.hidden || !body || !ui.sheet) return;
+
+  const { pollId, optionId } = ui.sheet;
+  const poll = state.polls[pollId];
+  const opt = poll && (poll.options || {})[optionId];
+  if (!poll || !opt) { closeVoteSheet(); return; }
+
+  $("#sheet-sub").textContent = `${poll.title} · ${opt.label}`;
+
+  const votes = pollVotes(pollId);
+  const groups = [
+    { status: "confirmed", icon: "✅", label: "확정" },
+    { status: "pending", icon: "⏳", label: "미정" },
+    { status: "declined", icon: "🙏", label: "불참" }
+  ];
+
+  body.innerHTML = groups.map((g) => {
+    const teams = teamsByStatus(g.status);
+    if (!teams.length) return "";
+    return `
+      <div class="sheet-group">
+        <p class="sheet-group-title"><span class="sg-ico" aria-hidden="true">${g.icon}</span>${g.label} <span class="sg-count">${teams.length}팀</span></p>
+        <div class="chip-grid">
+          ${teams.map((t) => {
+            const on = votes[t.id] === optionId;
+            return `<button type="button" class="sheet-chip ${on ? "is-on" : ""}" data-sheet-poll="${esc(pollId)}" data-sheet-option="${esc(optionId)}" data-sheet-team="${esc(t.id)}" aria-pressed="${on}">
+              <span class="chip-name">${esc(t.name)}</span>
+              ${on ? `<span class="chip-mark">선택됨</span>` : ""}
+            </button>`;
+          }).join("")}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function voteFromSheet(pollId, optionId, teamId) {
+  const name = teamName(teamId) || "해당 팀";
+  const votes = pollVotes(pollId);
+  const same = votes[teamId] === optionId;
+  // 1탭이면 바로 반영하고 창을 닫는다.
+  closeVoteSheet();
+  if (same) {
+    await remove(`/votes/${pollId}/${teamId}`, `${name} 투표를 취소했습니다`);
+  } else {
+    await write(`/votes/${pollId}/${teamId}`, optionId, `${name} 표를 넣었습니다`);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────
+   ⑮ 게시판
    ───────────────────────────────────────────────────────── */
 function renderBoard() {
   const root = $("#view-board");
@@ -732,7 +809,7 @@ function renderBoard() {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑮ 전체 렌더 · 라우팅
+   ⑯ 전체 렌더 · 라우팅
    ───────────────────────────────────────────────────────── */
 function isEditing(root) {
   if (!root) return false;
@@ -747,7 +824,6 @@ function isEditing(root) {
 
 function renderAll() {
   renderSyncbar();
-  renderTeamSelect();
   renderHome();
   renderNotices();
   renderMembers();
@@ -774,7 +850,7 @@ function currentHashView() {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑯ 이벤트
+   ⑰ 이벤트
    ───────────────────────────────────────────────────────── */
 function bindEvents() {
   document.addEventListener("click", (e) => {
@@ -816,18 +892,21 @@ function bindEvents() {
 
     const voteBtn = e.target.closest("[data-vote-poll]");
     if (voteBtn) {
-      const pollId = voteBtn.dataset.votePoll;
-      const optionId = voteBtn.dataset.voteOption;
-      const t = myTeamId();
-      if (!t) { toast("먼저 위쪽에서 '우리 팀'을 골라 주세요."); return; }
-      const votes = pollVotes(pollId);
-      if (votes[t] === optionId) {
-        remove(`/votes/${pollId}/${t}`, "투표를 취소했습니다");
-      } else {
-        write(`/votes/${pollId}/${t}`, optionId, "투표했습니다");
-      }
+      openVoteSheet(voteBtn.dataset.votePoll, voteBtn.dataset.voteOption, voteBtn);
       return;
     }
+
+    const sheetTeam = e.target.closest("[data-sheet-team]");
+    if (sheetTeam) {
+      voteFromSheet(sheetTeam.dataset.sheetPoll, sheetTeam.dataset.sheetOption, sheetTeam.dataset.sheetTeam);
+      return;
+    }
+
+    const sheetClose = e.target.closest("#sheet-close");
+    if (sheetClose) { closeVoteSheet(); return; }
+
+    const sheetBackdrop = e.target.closest("#vote-sheet");
+    if (sheetBackdrop && e.target === sheetBackdrop) { closeVoteSheet(); return; }
 
     const optDel = e.target.closest("[data-option-del]");
     if (optDel) {
@@ -858,16 +937,15 @@ function bindEvents() {
     if (refresh) { db.pull().then((ok) => toast(ok ? "최신 내용으로 새로고침했습니다" : "연결이 끊겨 있어요")); }
   });
 
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const backdrop = $("#vote-sheet");
+      if (backdrop && !backdrop.hidden) { closeVoteSheet(); e.preventDefault(); }
+    }
+  });
+
   document.addEventListener("change", (e) => {
     const t = e.target;
-
-    if (t.id === "my-team") {
-      ui.myTeam = teamMeta(t.value) ? t.value : "";
-      store.set(CONFIG.teamKey, ui.myTeam);
-      db.pull();
-      toast(ui.myTeam ? `우리 팀: ${myTeamName()}` : "우리 팀을 선택하지 않았습니다");
-      return;
-    }
 
     if (t.matches("[data-dues-team]")) {
       const teamId = t.dataset.duesTeam;
@@ -917,7 +995,7 @@ function bindEvents() {
         title, body,
         tag: $("#notice-tag").value,
         pinned: $("#notice-pinned").checked || isFirst,
-        author: myTeamName() || "",
+        author: ui.author || myTeamName() || "",
         date: todayISO(),
         ts: Date.now()
       }, "공지를 등록했습니다").then((ok) => {
@@ -1005,7 +1083,10 @@ function bindEvents() {
       const input = $("[data-comment-input]", commentForm);
       const body = input.value.trim();
       if (!body) return;
-      const author = myTeamName() || $("#post-author-custom").value.trim() || "가족";
+      const authorSel = $("#post-author-select");
+      const picked = authorSel && authorSel.value && authorSel.value !== "__custom__" ? authorSel.value : "";
+      const author = picked || ui.author || myTeamName() || $("#post-author-custom").value.trim() || "가족";
+      if (picked) store.set(CONFIG.authorKey, picked);
       write(`/board/${postId}/comments/${uid("c")}`, { author, body, ts: Date.now() }, "댓글을 등록했습니다").then((ok) => {
         if (!ok) return;
         input.value = "";
@@ -1018,7 +1099,7 @@ function bindEvents() {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑰ 입장 게이트
+   ⑱ 입장 게이트
    ───────────────────────────────────────────────────────── */
 async function submitGate(e) {
   e.preventDefault();
@@ -1041,10 +1122,10 @@ async function submitGate(e) {
 function enterApp() {
   $("#gate").hidden = true;
   $("#app").hidden = false;
-  renderTeamSelect();
   const authorSel = $("#post-author-select");
   if (authorSel) {
-    authorSel.innerHTML = TEAMS.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join("") +
+    authorSel.innerHTML = `<option value="">이름을 골라 주세요</option>` +
+      TEAMS.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join("") +
       `<option value="__custom__">직접 입력</option>`;
     const saved = ui.author || myTeamName();
     if (saved && TEAMS.some((t) => t.name === saved)) authorSel.value = saved;
@@ -1056,7 +1137,7 @@ function enterApp() {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑱ 시작
+   ⑲ 시작
    ───────────────────────────────────────────────────────── */
 function init() {
   bindEvents();
