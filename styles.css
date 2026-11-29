@@ -654,3 +654,48 @@ select.input {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
+
+/* ───────── 우리 팀 · 가족 공유 상태 ───────── */
+.syncbar {
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--line);
+}
+.syncbar-inner {
+  max-width: var(--maxw); margin: 0 auto;
+  padding: 7px 16px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  font-size: 13px;
+}
+.syncbar-team {
+  display: flex; align-items: center; gap: 6px;
+  font-weight: 700; color: var(--ink-soft); white-space: nowrap;
+}
+.input-sm {
+  width: auto; padding: 6px 9px; font-size: 13px;
+  border: 1.5px solid var(--line-strong); border-radius: 8px;
+  background: #fff; color: var(--ink); font-family: inherit;
+}
+.input-sm:focus { outline: none; border-color: var(--accent); }
+.conn { color: var(--muted); font-size: 12.5px; margin-right: auto; }
+.conn.online { color: var(--green); font-weight: 700; }
+.conn.offline { color: var(--muted); }
+.syncbar .btn-mini[hidden] { display: none; }
+
+/* 준비물 체크 — 팀별 완료 수 */
+.check-count { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--green); }
+.check-item input:disabled ~ .check-text { color: var(--muted); }
+
+/* 안내 토스트 */
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  z-index: 120; max-width: min(90vw, 460px);
+  padding: 11px 18px; border-radius: 999px;
+  background: var(--ink); color: #fff; font-size: 13.5px; line-height: 1.45;
+  box-shadow: var(--shadow); text-align: center;
+}
+.toast[hidden] { display: none; }
+
+@media (max-width: 719px) {
+  .syncbar-inner { padding: 7px 12px; }
+  .conn { width: 100%; order: 3; margin-right: 0; }
+}
