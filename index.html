@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#e07a5f">
   <meta name="description" content="확정 8팀·미정 8팀이 함께하는 우리 가족 겨울 여행 — 공지, 계획, 참여자, 회비, 투표, 게시판">
-  <title>우리 가족 여행 · 2026 겨울</title>
+  <title>우리 가족 여행 · 2027 봄</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏖️</text></svg>">
 </head>
@@ -25,6 +25,24 @@
     </form>
   </div>
 
+  <!-- ── 가족 계정 로그인 카드 (가족 공유 켜기) ── -->
+  <div class="gate" id="auth" hidden>
+    <form class="gate-card" id="auth-form" autocomplete="off">
+      <div class="gate-emoji" aria-hidden="true">👨‍👩‍👧‍👦</div>
+      <h2 class="gate-title">가족 공유 켜기</h2>
+      <p class="gate-desc">가족 계정으로 한 번만 로그인하면<br>투표·게시판·준비물이 가족 모두에게 함께 보여요.</p>
+      <label class="sr-only" for="auth-email">가족 계정 이메일</label>
+      <input class="gate-input" id="auth-email" type="email" inputmode="email"
+             placeholder="가족 계정 이메일" autocomplete="username" required>
+      <label class="sr-only" for="auth-pw">가족 계정 비밀번호</label>
+      <input class="gate-input" id="auth-pw" type="password"
+             placeholder="가족 계정 비밀번호" autocomplete="current-password" required style="margin-top:8px">
+      <p class="gate-error" id="auth-error" role="alert" hidden></p>
+      <button class="btn btn-primary gate-btn" type="submit">로그인</button>
+      <button class="btn btn-ghost gate-btn" id="auth-skip" type="button">나중에 (내 기기에서만 보기)</button>
+    </form>
+  </div>
+
   <!-- ── 상단 헤더 ── -->
   <header class="topbar" id="topbar">
     <div class="topbar-inner">
@@ -32,7 +50,7 @@
         <span class="brand-mark" aria-hidden="true">🏖️</span>
         <span class="brand-text">
           <strong>우리 가족 여행</strong>
-          <small>2026 겨울 · 확정 8 · 미정 8</small>
+          <small>2027 봄 · 확정 8 · 미정 8</small>
         </span>
       </a>
       <nav class="tabs" id="tabs" aria-label="주요 메뉴">
@@ -47,17 +65,29 @@
     </div>
   </header>
 
+  <!-- ── 우리 팀 · 가족 공유 상태 ── -->
+  <div class="syncbar" id="syncbar">
+    <div class="syncbar-inner">
+      <label class="syncbar-team">우리 팀
+        <select id="my-team" class="input input-sm"></select>
+      </label>
+      <span class="conn" id="conn-badge">연결 확인 중…</span>
+      <button class="btn-mini" id="login-btn" type="button" hidden>가족 계정 로그인</button>
+      <button class="btn-mini" id="logout-btn" type="button" hidden>로그아웃</button>
+    </div>
+  </div>
+
   <main id="main">
 
     <!-- ═══════════ 홈 ═══════════ -->
     <section class="view" id="view-home" aria-labelledby="home-title">
       <div class="hero">
         <div class="hero-inner">
-          <p class="hero-eyebrow">FAMILY TRIP 2026</p>
-          <h1 class="hero-title" id="home-title">다 같이 떠나는 겨울 여행</h1>
-          <p class="hero-sub">확정 8팀과 미정 8팀이 함께 준비하고 있어요. 날짜와 장소는 지금 투표로 정하는 중입니다.</p>
+          <p class="hero-eyebrow">FAMILY TRIP 2027</p>
+          <h1 class="hero-title" id="home-title">다 같이 떠나는 봄 여행</h1>
+          <p class="hero-sub">확정 8팀과 미정 8팀이 함께 준비하고 있어요. 날짜는 확정됐고, 장소는 지금 투표로 정하는 중입니다.</p>
           <div class="hero-chips">
-            <span class="chip chip-amber">🗓️ 일정 조율 중</span>
+            <span class="chip chip-amber">🗓️ 2027.3.6(토)~3.7(일) 확정</span>
             <span class="chip chip-blue">📍 장소 투표 중</span>
             <span class="chip">👥 확정 8 · 미정 8</span>
           </div>
@@ -82,7 +112,7 @@
         <h2 class="section-title">바로 가기</h2>
         <div class="quick-grid" id="home-quick"><!-- JS --></div>
 
-        <p class="foot-note">이 페이지의 투표·게시판 내용은 지금 보시는 브라우저에만 저장됩니다. (임시 초안)</p>
+        <p class="foot-note">투표·게시판·준비물 체크는 가족 계정으로 로그인하면 가족 모두가 한곳에서 함께 보고 쓸 수 있습니다.</p>
       </div>
     </section>
 
@@ -100,7 +130,7 @@
             <h2 class="panel-title" id="checklist-title">🎒 준비물 체크리스트</h2>
             <span class="counter" id="checklist-counter">0 / 0</span>
           </div>
-          <p class="panel-sub">체크한 항목은 이 브라우저에 저장됩니다.</p>
+          <p class="panel-sub">체크한 항목은 가족 모두에게 함께 보입니다. (우리 팀 이름으로 체크)</p>
           <ul class="checklist" id="checklist"><!-- JS --></ul>
           <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="checklist-progress" style="width:0%"></div></div>
         </section>
@@ -116,7 +146,7 @@
         </header>
         <div class="banner">
           <span class="banner-icon" aria-hidden="true">🕰️</span>
-          <p><strong>일정은 아직 미정입니다.</strong> 투표로 날짜가 정해지는 대로 이 타임라인을 확정할게요.</p>
+          <p><strong>여행 날짜는 2027년 3월 6일(토) ~ 3월 7일(일)로 확정됐습니다.</strong> 장소가 정해지면 이 타임라인의 집결지·숙소를 채울게요.</p>
         </div>
         <div class="day-grid" id="plan-days"><!-- JS --></div>
         <div class="two-col">
@@ -218,10 +248,10 @@
       <div class="container">
         <header class="page-head">
           <h1 class="page-title" id="vote-title">🗳️ 투표</h1>
-          <p class="page-sub">항목을 누르면 바로 투표됩니다. 같은 항목을 다시 누르면 취소돼요.</p>
+          <p class="page-sub">항목을 누르면 우리 팀 표로 들어갑니다. 같은 항목을 다시 누르면 취소돼요.</p>
         </header>
         <div class="poll-wrap" id="poll-wrap"><!-- JS --></div>
-        <p class="foot-note">투표 결과와 내 선택은 이 브라우저에 저장됩니다. 가족 모두의 표를 모으려면 각자 기기에서 투표해 주세요.</p>
+        <p class="foot-note">표는 가족 모두가 한 화면에서 함께 봅니다. 팀마다 한 표이고, 위쪽 <b>우리 팀</b>을 고른 뒤 투표해 주세요.</p>
       </div>
     </section>
 
@@ -267,9 +297,11 @@
   </main>
 
   <footer class="footer">
-    <p>🏖️ 우리 가족 여행 · 2026 겨울 준비 페이지</p>
+    <p>🏖️ 우리 가족 여행 · 2027 봄 준비 페이지</p>
     <p class="footer-sub">문의는 가족 단톡방 또는 게시판에 남겨 주세요.</p>
   </footer>
+
+  <div class="toast" id="toast" role="status" hidden></div>
 
   <script src="app.js"></script>
 </body>
