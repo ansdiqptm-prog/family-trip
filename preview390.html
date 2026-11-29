@@ -29,7 +29,10 @@
   </div>
   <script>
     // 캐시된 index.html을 피해 항상 최신 빌드를 띄운다
-    document.querySelector("iframe").src = "./index.html?cb=" + Date.now();
+    var fr = document.querySelector("iframe");
+    fr.src = "./index.html?cb=" + Date.now();
+    // ?tall=1 이면 390 폭 화면을 길게 잡아 한 장에 담는다
+    if (new URLSearchParams(location.search).get("tall") === "1") fr.style.height = "1750px";
   </script>
 </body>
 </html>
