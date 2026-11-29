@@ -25,7 +25,11 @@
 <body>
   <div class="wrap">
     <div class="cap">390px 검증용 미리보기(임시 파일)</div>
-    <iframe src="./index.html" title="family-trip 390 preview"></iframe>
+    <iframe title="family-trip 390 preview"></iframe>
   </div>
+  <script>
+    // 캐시된 index.html을 피해 항상 최신 빌드를 띄운다
+    document.querySelector("iframe").src = "./index.html?cb=" + Date.now();
+  </script>
 </body>
 </html>
