@@ -313,20 +313,6 @@ img { max-width: 100%; display: block; }
 .foot-note a { color: var(--accent-dark); font-weight: 700; }
 .hint { margin-top: 10px; padding: 9px 11px; border-radius: var(--radius-sm); background: var(--amber-soft); color: var(--amber); font-size: 12.5px; }
 
-/* ── 홈: 바로 가기 ─────────────────────────────────────── */
-.quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
-.quick-card {
-  display: flex; align-items: center; gap: 10px;
-  padding: 12px; border-radius: var(--radius-sm);
-  background: var(--paper); border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-}
-.quick-card:hover { border-color: var(--accent); }
-.quick-emoji { font-size: 20px; }
-.quick-text { display: flex; flex-direction: column; line-height: 1.3; }
-.quick-text strong { font-size: 13.5px; }
-.quick-text small { color: var(--ink-3); font-size: 11.5px; }
-
 /* ── 공지 ─────────────────────────────────────────────── */
 .notice-list { display: grid; gap: 9px; }
 .notice-item {
@@ -756,7 +742,6 @@ body.sheet-open { overflow: hidden; }
 @media (min-width: 620px) {
   .facts { grid-template-columns: repeat(2, 1fr); }
   .stats { grid-template-columns: repeat(4, 1fr); }
-  .quick-grid { grid-template-columns: repeat(3, 1fr); }
   .hero-title { font-size: 30px; }
 }
 

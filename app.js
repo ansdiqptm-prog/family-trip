@@ -585,20 +585,6 @@ function renderHome() {
         <a class="link-more" href="#notices" data-nav="notices">자세히 보기 →</a>
       </div>`
     : `<p class="empty">아직 등록된 공지가 없습니다. <a href="#notices" data-nav="notices">공지</a>에서 첫 공지를 남겨 주세요.</p>`;
-
-  const quick = [
-    { nav: "notices", emoji: "📢", title: "공지사항", sub: isAdmin() ? `공지 ${notices.length}건 · 새 공지 등록` : `공지 ${notices.length}건` },
-    { nav: "vote", emoji: "🗳️", title: "투표", sub: polls.length ? `${polls.length}건 진행 중` : "진행 중인 투표 없음" },
-    { nav: "members", emoji: "👥", title: "참여자", sub: `확정 ${confirmed} · 미정 ${pending}` },
-    { nav: "dues", emoji: "💰", title: "회비", sub: `입금 ${won(inSum)}` },
-    { nav: "board", emoji: "💬", title: "게시판", sub: `글 ${posts.length}건` }
-  ];
-  $("#home-quick").innerHTML = quick.map((q) => `
-    <a class="quick-card" href="#${q.nav}" data-nav="${q.nav}">
-      <span class="quick-emoji" aria-hidden="true">${q.emoji}</span>
-      <span class="quick-text"><strong>${q.title}</strong><small>${esc(q.sub)}</small></span>
-    </a>
-  `).join("");
 }
 
 /* ─────────────────────────────────────────────────────────
