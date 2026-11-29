@@ -104,6 +104,7 @@ const MOVES = [
 
 const STATUS_LABEL = { confirmed: "확정", pending: "미정", declined: "불참" };
 const STATUS_ORDER = ["confirmed", "pending", "declined"];
+const PLACE_POLL_ID = "place";
 
 /* ─────────────────────────────────────────────────────────
    ③ 유틸
@@ -447,6 +448,7 @@ function renderHome() {
   const inSum = duesSum();
   const outSum = expenseSum();
   const polls = pollList();
+  const placeOptions = pollOptions(state.polls[PLACE_POLL_ID] || {}).length;
   const optionCount = polls.reduce((n, p) => n + pollOptions(p).length, 0);
   const posts = postList();
   const latestVoteTeams = new Set();
@@ -469,7 +471,7 @@ function renderHome() {
     </article>
     <article class="fact">
       <span class="fact-icon" aria-hidden="true">📍</span>
-      <div><p class="fact-label">장소</p><p class="fact-value">${esc(TOUR.placeText)}</p><p class="fact-note">후보 ${optionCount}곳 · 투표로 결정</p></div>
+      <div><p class="fact-label">장소</p><p class="fact-value">${esc(TOUR.placeText)}</p><p class="fact-note">후보 ${placeOptions}곳 · 투표로 결정</p></div>
     </article>
     <article class="fact">
       <span class="fact-icon" aria-hidden="true">💰</span>
@@ -614,11 +616,12 @@ function renderPlan() {
   `).join("");
 
   const candidates = [];
-  pollList().forEach((p) => {
-    pollOptions(p).forEach((o) => {
-      candidates.push({ poll: p.title, label: o.label, note: o.note || "", votes: optionVoters(p.id, o.id).length });
+  const placePoll = state.polls[PLACE_POLL_ID];
+  if (placePoll) {
+    pollOptions(placePoll).forEach((o) => {
+      candidates.push({ poll: placePoll.title, label: o.label, note: o.note || "", votes: optionVoters(PLACE_POLL_ID, o.id).length });
     });
-  });
+  }
   $("#stay-count").textContent = candidates.length + "곳";
   $("#stay-list").innerHTML = candidates.length
     ? candidates.map((c) => `
