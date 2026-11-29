@@ -20,7 +20,9 @@ const CONFIG = {
     pollMs: 10000
   },
   teamKey: "familyTrip2027.team.v2",
-  authorKey: "familyTrip2027.author.v2"
+  authorKey: "familyTrip2027.author.v2",
+  commentAuthorKey: "familyTrip2027.commentAuthor.v1",
+  commentAuthorCustomKey: "familyTrip2027.commentAuthorCustom.v1"
 };
 
 /* ─────────────────────────────────────────────────────────
@@ -63,6 +65,8 @@ const TEAMS = [
 const STATUS_LABEL = { confirmed: "확정", pending: "미정", declined: "불참" };
 const STATUS_ORDER = ["confirmed", "pending", "declined"];
 const PLACE_POLL_ID = "place";
+// 새 후보 추가 폼 대신 '의견 남기기'를 붙이는 투표 (미혼 참여자 회비)
+const COMMENT_POLL_IDS = ["unmarried_fee"];
 
 /* ─────────────────────────────────────────────────────────
    ③ 유틸
@@ -84,6 +88,12 @@ function fmtDate(ts) {
   if (isNaN(d)) return "";
   const p = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
+}
+function fmtDateTime(ts) {
+  const d = new Date(ts);
+  if (isNaN(d)) return "";
+  const p = (n) => String(n).padStart(2, "0");
+  return `${fmtDate(ts)} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 function monthLabel(m) {
   const [y, mm] = String(m).split("-");
@@ -135,6 +145,7 @@ const state = {
   dues: {},         // dues/{teamId}/{month} = amount
   expenses: {},     // expenses/{id} = { date, item, amount, note, ts }
   board: {},        // board/{postId} = { author, title, body, ts, comments:{cid:{author,body,ts}} }
+  pollComments: {}, // poll_comments/{pollId}/{commentId} = { author, body, ts }
   connected: false,
   updatedAt: 0,
   loadedOnce: false
@@ -146,6 +157,8 @@ const ui = {
   // 예전 상단 '우리 팀' 선택값이 남아 있으면 게시판 작성자 기본값으로만 쓴다 (화면에는 없음)
   myTeam: store.get(CONFIG.teamKey, ""),
   author: store.get(CONFIG.authorKey, ""),
+  commentAuthor: store.get(CONFIG.commentAuthorKey, ""),
+  commentAuthorCustom: store.get(CONFIG.commentAuthorCustomKey, ""),
   sheet: null,       // { pollId, optionId }
   sheetReturn: null  // 시트를 닫을 때 초점을 돌려줄 요소
 };
@@ -200,6 +213,7 @@ const db = {
       state.dues = data.dues || {};
       state.expenses = data.expenses || {};
       state.board = data.board || {};
+      state.pollComments = data.poll_comments || {};
       state.connected = true;
       state.updatedAt = Date.now();
       state.loadedOnce = true;
@@ -316,6 +330,17 @@ function pollOptions(poll) {
 function pollVotes(pollId) {
   const v = state.votes[pollId];
   return v && typeof v === "object" ? v : {};
+}
+function pollHasComments(poll) {
+  return !!poll && (COMMENT_POLL_IDS.indexOf(poll.id) !== -1 || poll.commentsEnabled === true);
+}
+function pollCommentList(pollId) {
+  const c = state.pollComments[pollId];
+  if (!c || typeof c !== "object") return [];
+  return Object.keys(c)
+    .map((id) => Object.assign({ id }, c[id]))
+    .filter((x) => x && x.body)
+    .sort((a, b) => (a.ts || 0) - (b.ts || 0));
 }
 function optionVoters(pollId, optionId) {
   const votes = pollVotes(pollId);
@@ -674,16 +699,66 @@ function renderVote() {
                 </li>`;
             }).join("") : `<li><p class="empty">아직 후보가 없습니다. 아래에서 첫 후보를 추가해 주세요.</p></li>`}
           </ul>
+          ${pollHasComments(poll) ? pollCommentSection(poll) : `
           <form class="inline-form" data-option-form="${esc(poll.id)}">
             <input class="input input-sm" type="text" maxlength="40" placeholder="새 후보 (예: 양평 펜션)" data-option-label required>
             <input class="input input-sm" type="text" maxlength="60" placeholder="설명 (선택)" data-option-note>
             <button class="btn btn-secondary btn-sm" type="submit">후보 추가</button>
-          </form>
+          </form>`}
         </section>`;
     }).join("")
     : `<p class="empty">아직 투표가 없습니다. 아래 <b>새 투표 만들기</b>로 첫 투표를 만들어 주세요.</p>`;
 
   renderSheet();
+}
+
+/* — 미혼 참여자 회비 등: 후보 추가 대신 '의견 남기기' — */
+function authorOptions(selected) {
+  return `<option value="">이름을 골라 주세요</option>` +
+    TEAMS.map((t) => `<option value="${esc(t.name)}"${selected === t.name ? " selected" : ""}>${esc(t.name)}</option>`).join("") +
+    `<option value="__custom__"${selected === "__custom__" ? " selected" : ""}>직접 입력</option>`;
+}
+
+function pollCommentSection(poll) {
+  const list = pollCommentList(poll.id);
+  const author = ui.commentAuthor === "__custom__" || TEAMS.some((t) => t.name === ui.commentAuthor) ? ui.commentAuthor : "";
+  const custom = author === "__custom__";
+  return `
+          <section class="poll-comments" data-poll-comments="${esc(poll.id)}">
+            <div class="poll-comments-head">
+              <h3 class="poll-comments-title">💬 의견 남기기</h3>
+              <span class="poll-comments-count">${list.length}개</span>
+            </div>
+            <ul class="poll-comment-list">
+              ${list.length ? list.map((c) => `
+                <li class="poll-comment">
+                  <p class="poll-comment-head">
+                    <b class="poll-comment-author">${esc(c.author || "이름 없음")}</b>
+                    <span class="poll-comment-time">${esc(fmtDateTime(c.ts))}</span>
+                    <button class="icon-btn tiny" type="button" data-poll-comment-del="${esc(c.id)}" data-poll-comment-poll="${esc(poll.id)}" aria-label="의견 삭제">✕</button>
+                  </p>
+                  <p class="poll-comment-body">${esc(c.body).replace(/\n/g, "<br>")}</p>
+                </li>`).join("")
+              : `<li class="poll-comment-empty">아직 남긴 의견이 없어요. 첫 의견을 남겨 주세요.</li>`}
+            </ul>
+            <form class="poll-comment-form" data-poll-comment-form="${esc(poll.id)}">
+              <label class="field">
+                <span class="field-label">작성자</span>
+                <select class="input input-sm" data-poll-comment-author>${authorOptions(author)}</select>
+              </label>
+              <label class="field" data-poll-comment-custom-wrap ${custom ? "" : "hidden"}>
+                <span class="field-label">이름 직접 입력</span>
+                <input class="input input-sm" type="text" maxlength="20" placeholder="예: 수민이" value="${esc(ui.commentAuthorCustom || "")}" data-poll-comment-custom>
+              </label>
+              <label class="field">
+                <span class="field-label">의견</span>
+                <textarea class="input textarea" rows="2" maxlength="300" placeholder="투표 관련 자유롭게 의견 남기세요" data-poll-comment-input required></textarea>
+              </label>
+              <div class="form-actions">
+                <button class="btn btn-secondary btn-sm" type="submit">등록</button>
+              </div>
+            </form>
+          </section>`;
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -933,6 +1008,13 @@ function bindEvents() {
       return;
     }
 
+    const pollCommentDel = e.target.closest("[data-poll-comment-del]");
+    if (pollCommentDel) {
+      if (!confirm("이 의견을 삭제할까요?")) return;
+      remove(`/poll_comments/${pollCommentDel.dataset.pollCommentPoll}/${pollCommentDel.dataset.pollCommentDel}`, "의견을 삭제했습니다");
+      return;
+    }
+
     const refresh = e.target.closest("#refresh-btn");
     if (refresh) { db.pull().then((ok) => toast(ok ? "최신 내용으로 새로고침했습니다" : "연결이 끊겨 있어요")); }
   });
@@ -977,6 +1059,26 @@ function bindEvents() {
       wrap.hidden = !custom;
       ui.author = custom ? "" : t.value;
       if (custom) $("#post-author-custom").focus();
+      return;
+    }
+
+    if (t.matches("[data-poll-comment-author]")) {
+      const form = t.closest("[data-poll-comment-form]");
+      const wrap = form && $("[data-poll-comment-custom-wrap]", form);
+      const custom = t.value === "__custom__";
+      if (wrap) wrap.hidden = !custom;
+      ui.commentAuthor = t.value || "";
+      store.set(CONFIG.commentAuthorKey, ui.commentAuthor);
+      if (custom) {
+        const input = form && $("[data-poll-comment-custom]", form);
+        if (input) input.focus();
+      }
+      return;
+    }
+
+    if (t.matches("[data-poll-comment-custom]")) {
+      ui.commentAuthorCustom = String(t.value || "").trim();
+      store.set(CONFIG.commentAuthorCustomKey, ui.commentAuthorCustom);
       return;
     }
   });
@@ -1044,9 +1146,32 @@ function bindEvents() {
       return;
     }
 
-    const optionForm = form.closest("[data-option-form]");
-    if (optionForm) {
+    const pollCommentForm = form.closest("[data-poll-comment-form]");
+    if (pollCommentForm) {
       e.preventDefault();
+      const pollId = pollCommentForm.dataset.pollCommentForm;
+      const sel = $("[data-poll-comment-author]", pollCommentForm);
+      const picked = sel ? sel.value : "";
+      const customInput = $("[data-poll-comment-custom]", pollCommentForm);
+      const author = picked === "__custom__" ? (customInput ? customInput.value.trim() : "") : picked;
+      const input = $("[data-poll-comment-input]", pollCommentForm);
+      const body = input ? input.value.trim() : "";
+      if (!author) { toast("작성자를 골라 주세요."); return; }
+      if (!body) { toast("의견을 입력해 주세요."); return; }
+      ui.commentAuthor = picked;
+      store.set(CONFIG.commentAuthorKey, ui.commentAuthor);
+      if (picked === "__custom__") store.set(CONFIG.commentAuthorCustomKey, author);
+      write(`/poll_comments/${pollId}/${uid("pc")}`, { author, body, ts: Date.now() }, "의견을 남겼습니다").then((ok) => {
+        if (!ok) return;
+        if (input) input.value = "";
+        renderVote();
+        db.pull();
+      });
+      return;
+    }
+
+    const optionForm = form.closest("[data-option-form]");
+    if (optionForm) {      e.preventDefault();
       const pollId = optionForm.dataset.optionForm;
       const label = $("[data-option-label]", optionForm).value.trim();
       const note = $("[data-option-note]", optionForm).value.trim();
