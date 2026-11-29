@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2f7a56">
   <meta name="description" content="2027년 3월 6일~7일 우리 가족·친척 봄 여행 준비 페이지 — 공지, 참여자, 회비, 투표, 게시판">
   <title>우리 가족 여행 · 2027 봄</title>
-  <link rel="stylesheet" href="styles.css?v=20261130r">
+  <link rel="stylesheet" href="styles.css?v=20261130t">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏖️</text></svg>">
 </head>
 <body>
@@ -248,7 +248,7 @@
         <div class="container">
           <header class="page-head">
             <h1 class="page-title" id="vote-title">🗳️ 투표</h1>
-            <p class="page-sub">항목을 누르면 <b>누가 투표하나요?</b> 창이 열려요. 이름을 한 번 누르면 바로 투표되고, 다시 누르면 취소됩니다.</p>
+            <p class="page-sub">항목을 누르면 <b>누가 투표하나요?</b> 창이 열려 <b>한 기기당 1표</b>만 넣을 수 있어요. 다른 항목을 누르면 이 기기의 표가 그 항목으로 옮겨지고, 같은 항목을 다시 누르면 취소됩니다.</p>
           </header>
           <div class="poll-wrap" id="poll-wrap"><!-- JS --></div>
 
@@ -283,31 +283,38 @@
             <p class="page-sub">궁금한 점, 하고 싶은 이야기를 자유롭게 남겨 주세요.</p>
           </header>
 
-          <section class="panel">
-            <h2 class="panel-title">✏️ 새 글 쓰기</h2>
-            <form class="stack-form" id="post-form">
-              <div class="form-row">
+          <section class="panel board-write" id="board-write-panel">
+            <button class="board-write-toggle" type="button" id="board-write-toggle" aria-expanded="false" aria-controls="board-write-body">
+              <span class="bwt-ico" aria-hidden="true">✏️</span>
+              <span class="bwt-text"><strong>새 글 쓰기</strong><small>누르면 글 작성창이 열려요</small></span>
+              <span class="bwt-caret" aria-hidden="true">▾</span>
+            </button>
+            <div class="board-write-body" id="board-write-body" hidden>
+              <form class="stack-form" id="post-form">
+                <div class="form-row">
+                  <label class="field">
+                    <span class="field-label">작성자</span>
+                    <select class="input" id="post-author-select"></select>
+                  </label>
+                  <label class="field" id="post-author-custom-wrap" hidden>
+                    <span class="field-label">이름 직접 입력</span>
+                    <input class="input" id="post-author-custom" type="text" maxlength="20" placeholder="예: 기병이네">
+                  </label>
+                </div>
                 <label class="field">
-                  <span class="field-label">작성자</span>
-                  <select class="input" id="post-author-select"></select>
+                  <span class="field-label">제목</span>
+                  <input class="input" id="post-title" type="text" maxlength="60" placeholder="제목" required>
                 </label>
-                <label class="field" id="post-author-custom-wrap" hidden>
-                  <span class="field-label">이름 직접 입력</span>
-                  <input class="input" id="post-author-custom" type="text" maxlength="20" placeholder="예: 기병이네">
+                <label class="field">
+                  <span class="field-label">내용</span>
+                  <textarea class="input textarea" id="post-body" rows="4" maxlength="2000" placeholder="내용" required></textarea>
                 </label>
-              </div>
-              <label class="field">
-                <span class="field-label">제목</span>
-                <input class="input" id="post-title" type="text" maxlength="60" placeholder="제목" required>
-              </label>
-              <label class="field">
-                <span class="field-label">내용</span>
-                <textarea class="input textarea" id="post-body" rows="4" maxlength="2000" placeholder="내용" required></textarea>
-              </label>
-              <div class="form-actions">
-                <button class="btn btn-primary" type="submit">등록하기</button>
-              </div>
-            </form>
+                <div class="form-actions">
+                  <button class="btn btn-primary" type="submit">등록하기</button>
+                  <button class="btn btn-ghost" type="button" id="board-write-close">닫기</button>
+                </div>
+              </form>
+            </div>
           </section>
 
           <div class="board-list" id="post-list"><!-- JS --></div>
@@ -334,12 +341,12 @@
         <button class="sheet-close" type="button" id="sheet-close" aria-label="닫기">✕</button>
       </header>
       <div class="sheet-body" id="sheet-body"><!-- JS --></div>
-      <p class="sheet-foot">이름을 한 번 누르면 바로 투표되고 창이 닫혀요. <b>선택됨</b> 이름을 다시 누르면 취소됩니다.<br>다른 항목에 표를 둔 팀은 새 항목으로 옮겨져요.</p>
+      <p class="sheet-foot">이름을 한 번 누르면 바로 투표되고 창이 닫혀요. <b>한 기기당 1표</b>만 가능하며, 다른 항목을 누르면 표가 그 항목으로 옮겨지고 같은 항목을 다시 누르면 취소됩니다.</p>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script src="app.js?v=20261130r"></script>
+  <script src="app.js?v=20261130t"></script>
 </body>
 </html>

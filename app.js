@@ -20,6 +20,8 @@ const CONFIG = {
     pollMs: 10000
   },
   teamKey: "familyTrip2027.team.v2",
+  // 이 기기가 투표별로 고른 팀 (pollId → teamId) — 기기당 1표 잠금용
+  deviceVoteKey: "familyTrip2027.deviceVotes.v1",
   authorKey: "familyTrip2027.author.v2",
   commentAuthorKey: "familyTrip2027.commentAuthor.v1",
   commentAuthorCustomKey: "familyTrip2027.commentAuthorCustom.v1"
@@ -123,6 +125,30 @@ const store = {
   },
   remove(key) { try { localStorage.removeItem(key); } catch (e) {} }
 };
+
+/* 이 기기 1표 잠금 — localStorage(familyTrip2027.deviceVotes.v1) */
+function deviceVoteMap() {
+  const v = store.get(CONFIG.deviceVoteKey, {});
+  return v && typeof v === "object" ? v : {};
+}
+function deviceVoteTeam(pollId) {
+  const t = deviceVoteMap()[pollId];
+  return t && teamMeta(t) ? t : "";
+}
+function setDeviceVoteTeam(pollId, teamId) {
+  const map = deviceVoteMap();
+  if (teamId) map[pollId] = teamId; else delete map[pollId];
+  store.set(CONFIG.deviceVoteKey, map);
+}
+// 서버에 실제로 남아 있는 이 기기의 표만 잠금으로 인정한다
+// (다른 사람이 그 표를 지웠거나 후보가 삭제됐으면 잠금을 풀어 다시 고를 수 있게)
+function liveDeviceTeam(pollId) {
+  const t = deviceVoteTeam(pollId);
+  if (!t) return "";
+  if (pollVotes(pollId)[t]) return t;
+  setDeviceVoteTeam(pollId, "");
+  return "";
+}
 
 let toastTimer = null;
 function toast(message) {
@@ -669,6 +695,10 @@ function renderVote() {
       const options = pollOptions(poll);
       const votes = pollVotes(poll.id);
       const totalVotes = Object.keys(votes).length;
+      const devTeam = liveDeviceTeam(poll.id);
+      const devTeamName = devTeam ? (teamName(devTeam) || "") : "";
+      const devOptionId = devTeam ? votes[devTeam] : "";
+      const devOption = devOptionId ? options.find((o) => o.id === devOptionId) : null;
       return `
         <section class="panel poll" data-poll="${esc(poll.id)}">
           <div class="poll-head">
@@ -678,20 +708,22 @@ function renderVote() {
             </div>
             <span class="badge badge-blue">${totalVotes}팀 참여</span>
           </div>
-          <p class="poll-meta">마감 ${esc(poll.deadline || "추후 공지")} · 팀당 한 표 · 항목을 누르면 이름 선택 창이 열려요</p>
+          <p class="poll-meta">마감 ${esc(poll.deadline || "추후 공지")} · <b>한 기기당 1표만 투표할 수 있어요 (변경·취소 가능)</b></p>
+          ${devTeam ? `<p class="device-vote-line" data-device-vote="${esc(poll.id)}">📱 이 기기 표: <b>${esc(devTeamName)}</b>${devOption ? ` · ${esc(devOption.label)}` : ""}</p>` : ""}
           <ul class="option-list">
             ${options.length ? options.map((o) => {
               const voters = optionVoters(poll.id, o.id);
               const pct = totalVotes ? Math.round((voters.length / totalVotes) * 100) : 0;
+              const isDevice = devOptionId === o.id;
               const noteParts = [];
               if (o.note) noteParts.push(esc(o.note));
               if (voters.length) noteParts.push(esc(voters.map((t) => teamName(t) || "?").join(", ")));
               return `
                 <li class="option">
-                  <button type="button" class="option-btn" data-vote-poll="${esc(poll.id)}" data-vote-option="${esc(o.id)}" aria-haspopup="dialog">
+                  <button type="button" class="option-btn${isDevice ? " is-device" : ""}" data-vote-poll="${esc(poll.id)}" data-vote-option="${esc(o.id)}" aria-haspopup="dialog">
                     <span class="option-bar" style="width:${pct}%"></span>
                     <span class="option-main">
-                      <span class="option-label">${esc(o.label)}</span>
+                      <span class="option-label">${esc(o.label)}${isDevice ? ' <span class="device-badge">내 기기</span>' : ""}</span>
                       ${noteParts.length ? `<span class="option-note">${noteParts.join(" · ")}</span>` : ""}
                     </span>
                     <span class="option-count">${voters.length}표</span>
@@ -808,13 +840,17 @@ function renderSheet() {
   $("#sheet-sub").textContent = `${poll.title} · ${opt.label}`;
 
   const votes = pollVotes(pollId);
+  const devTeam = liveDeviceTeam(pollId);
+  const devName = devTeam ? (teamName(devTeam) || "이 기기") : "";
   const groups = [
     { status: "confirmed", icon: "✅", label: "확정" },
     { status: "pending", icon: "⏳", label: "미정" },
     { status: "declined", icon: "🙏", label: "불참" }
   ];
 
-  body.innerHTML = groups.map((g) => {
+  body.innerHTML = (devTeam
+    ? `<p class="sheet-lock-note">📱 이 기기에서는 이미 <b>${esc(devName)}</b> 팀으로 투표했어요. 다른 팀으로는 바꿀 수 없고, 항목을 누르면 표가 그 항목으로 옮겨져요.</p>`
+    : "") + groups.map((g) => {
     const teams = teamsByStatus(g.status);
     if (!teams.length) return "";
     return `
@@ -823,9 +859,10 @@ function renderSheet() {
         <div class="chip-grid">
           ${teams.map((t) => {
             const on = votes[t.id] === optionId;
-            return `<button type="button" class="sheet-chip ${on ? "is-on" : ""}" data-sheet-poll="${esc(pollId)}" data-sheet-option="${esc(optionId)}" data-sheet-team="${esc(t.id)}" aria-pressed="${on}">
+            const locked = !!devTeam && devTeam !== t.id;
+            return `<button type="button" class="sheet-chip ${on ? "is-on" : ""}${locked ? " is-locked" : ""}" data-sheet-poll="${esc(pollId)}" data-sheet-option="${esc(optionId)}" data-sheet-team="${esc(t.id)}" aria-pressed="${on}"${locked ? " disabled aria-disabled=\"true\" title=\"이 기기는 이미 " + esc(devName) + " 팀으로 투표했어요\"" : ""}>
               <span class="chip-name">${esc(t.name)}</span>
-              ${on ? `<span class="chip-mark">선택됨</span>` : ""}
+              ${on ? `<span class="chip-mark">선택됨</span>` : (locked ? `<span class="chip-lock">잠금</span>` : "")}
             </button>`;
           }).join("")}
         </div>
@@ -836,13 +873,42 @@ function renderSheet() {
 async function voteFromSheet(pollId, optionId, teamId) {
   const name = teamName(teamId) || "해당 팀";
   const votes = pollVotes(pollId);
+  const devTeam = liveDeviceTeam(pollId);
+  if (devTeam && devTeam !== teamId) {
+    closeVoteSheet();
+    toast(`이 기기는 이미 ${teamName(devTeam) || "다른 팀"}으로 투표했어요`);
+    return;
+  }
   const same = votes[teamId] === optionId;
   // 1탭이면 바로 반영하고 창을 닫는다.
   closeVoteSheet();
   if (same) {
-    await remove(`/votes/${pollId}/${teamId}`, `${name} 투표를 취소했습니다`);
+    const ok = await remove(`/votes/${pollId}/${teamId}`, `${name} 투표를 취소했습니다`);
+    if (ok) setDeviceVoteTeam(pollId, "");
   } else {
-    await write(`/votes/${pollId}/${teamId}`, optionId, `${name} 표를 넣었습니다`);
+    const ok = await write(`/votes/${pollId}/${teamId}`, optionId, `${name} 표를 넣었습니다`);
+    if (ok) setDeviceVoteTeam(pollId, teamId);
+  }
+}
+
+/* 항목 탭: 이 기기에 표가 없으면 이름 선택 시트를 열고,
+   이미 표가 있으면 그 기기의 표를 이 항목으로 바로 옮기거나(다른 항목) 취소한다(같은 항목). */
+async function handleOptionTap(pollId, optionId, opener) {
+  const poll = state.polls[pollId];
+  const opt = poll && (poll.options || {})[optionId];
+  if (!poll || !opt) return;
+
+  const teamId = liveDeviceTeam(pollId);
+  if (!teamId) { openVoteSheet(pollId, optionId, opener); return; }
+
+  const name = teamName(teamId) || "이 기기";
+  const current = pollVotes(pollId)[teamId];
+  if (current === optionId) {
+    const ok = await remove(`/votes/${pollId}/${teamId}`, `${name} 표를 취소했습니다`);
+    if (ok) setDeviceVoteTeam(pollId, "");
+  } else {
+    const ok = await write(`/votes/${pollId}/${teamId}`, optionId, `${name} 표를 '${opt.label}'으로 옮겼습니다 (기기당 1표)`);
+    if (ok) setDeviceVoteTeam(pollId, teamId);
   }
 }
 
@@ -883,6 +949,30 @@ function renderBoard() {
         </article>`;
     }).join("")
     : `<p class="empty">아직 글이 없습니다. 첫 글을 남겨 주세요.</p>`;
+}
+
+/* ────────────────────────────────────────────────────────
+   ⑮-1 게시판 새 글 쓰기 — 기본은 접힘, 버튼을 누를 때만 펼침
+   ───────────────────────────────────────────────────────── */
+function isBoardWriteOpen() {
+  const body = $("#board-write-body");
+  return !!body && !body.hidden;
+}
+
+function setBoardWriteOpen(open) {
+  const body = $("#board-write-body");
+  const toggle = $("#board-write-toggle");
+  const panel = $("#board-write-panel");
+  if (!body || !toggle) return;
+  body.hidden = !open;
+  toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  if (panel) panel.classList.toggle("is-open", open);
+  if (open) {
+    const field = $("#post-title");
+    if (field) { try { field.focus({ preventScroll: true }); } catch (e) { field.focus(); } }
+  } else if (toggle) {
+    try { toggle.focus({ preventScroll: true }); } catch (e) {}
+  }
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -981,7 +1071,7 @@ function bindEvents() {
 
     const voteBtn = e.target.closest("[data-vote-poll]");
     if (voteBtn) {
-      openVoteSheet(voteBtn.dataset.votePoll, voteBtn.dataset.voteOption, voteBtn);
+      handleOptionTap(voteBtn.dataset.votePoll, voteBtn.dataset.voteOption, voteBtn);
       return;
     }
 
@@ -1031,6 +1121,12 @@ function bindEvents() {
 
     const refresh = e.target.closest("#refresh-btn");
     if (refresh) { db.pull().then((ok) => toast(ok ? "최신 내용으로 새로고침했습니다" : "연결이 끊겨 있어요")); }
+
+    const writeToggle = e.target.closest("#board-write-toggle");
+    if (writeToggle) { setBoardWriteOpen(!isBoardWriteOpen()); return; }
+
+    const writeClose = e.target.closest("#board-write-close");
+    if (writeClose) { setBoardWriteOpen(false); return; }
   });
 
   document.addEventListener("keydown", (e) => {
@@ -1217,6 +1313,7 @@ function bindEvents() {
         if (!ok) return;
         $("#post-title").value = "";
         $("#post-body").value = "";
+        setBoardWriteOpen(false);
         renderBoard();
         db.pull();
       });
