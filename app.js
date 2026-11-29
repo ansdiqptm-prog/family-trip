@@ -15,6 +15,11 @@ const CONFIG = {
     sha256: "7e831593833c68e3f2f6323a7d176d98fe2dd518e6847f813f528a513679333d",
     key: "familyTrip2027.unlocked.v2"
   },
+  admin: {
+    // 관리자 암호의 SHA-256 (평문은 코드에 없음)
+    sha256: "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+    key: "familyTrip2027.admin.v1"
+  },
   db: {
     base: "https://jarvis-family-office-default-rtdb.asia-southeast1.firebasedatabase.app/family_trip_2027",
     pollMs: 10000
@@ -150,6 +155,82 @@ function liveDeviceTeam(pollId) {
   return "";
 }
 
+/* ────────────────────────────────────────────────────────
+   관리자 모드 — 이 기기에서만 켜지는 편집 권한
+   · 일반 친척: 투표·후보 추가·의견·참여자·글쓰기·댓글
+   · 관리자: 삭제(✕), 공지 등록, 회비 입금 체크·지출 추가
+   ───────────────────────────────────────────────────────── */
+function isAdmin() { return !!ui.admin; }
+
+function renderAdminBtn() {
+  const btn = $("#admin-btn");
+  if (!btn) return;
+  btn.textContent = ui.admin ? "🔓 관리자" : "🔒 관리자";
+  btn.classList.toggle("is-on", ui.admin);
+  btn.setAttribute("aria-pressed", ui.admin ? "true" : "false");
+  btn.setAttribute("aria-label", ui.admin ? "관리자 모드 잠그기" : "관리자 모드 켜기");
+}
+
+function applyAdminUI() {
+  const noticePanel = $("#notice-add-panel");
+  if (noticePanel) noticePanel.hidden = !ui.admin;
+  const expensePanel = $("#expense-add-panel");
+  if (expensePanel) expensePanel.hidden = !ui.admin;
+  document.body.classList.toggle("is-admin", ui.admin);
+}
+
+function setAdmin(on) {
+  ui.admin = !!on;
+  if (on) store.set(CONFIG.admin.key, Date.now());
+  else store.remove(CONFIG.admin.key);
+  applyAdminUI();
+  renderAdminBtn();
+  renderAll();
+}
+
+function openAdminModal() {
+  const modal = $("#admin-modal");
+  if (!modal) return;
+  modal.hidden = false;
+  document.body.classList.add("sheet-open");
+  const err = $("#admin-error");
+  if (err) err.hidden = true;
+  const input = $("#admin-password");
+  if (input) {
+    input.value = "";
+    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+  }
+}
+
+function closeAdminModal() {
+  const modal = $("#admin-modal");
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  const voteSheet = $("#vote-sheet");
+  if (!voteSheet || voteSheet.hidden) document.body.classList.remove("sheet-open");
+  const btn = $("#admin-btn");
+  if (btn && document.contains(btn)) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
+}
+
+async function submitAdminModal(e) {
+  e.preventDefault();
+  const input = $("#admin-password");
+  const err = $("#admin-error");
+  const value = input ? input.value.trim() : "";
+  if (!value) return;
+  const hash = await sha256Hex(value);
+  if (hash !== CONFIG.admin.sha256) {
+    if (err) err.hidden = false;
+    if (input) { input.value = ""; input.focus(); }
+    return;
+  }
+  if (err) err.hidden = true;
+  if (input) input.value = "";
+  closeAdminModal();
+  setAdmin(true);
+  toast("관리자 모드로 들어왔습니다");
+}
+
 let toastTimer = null;
 function toast(message) {
   const el = $("#toast");
@@ -179,6 +260,8 @@ const state = {
 
 const ui = {
   view: "home",
+  // 이 기기에서만 켜지는 관리자(편집) 권한 — localStorage(familyTrip2027.admin.v1)
+  admin: !!store.get(CONFIG.admin.key, 0),
   duesMonth: TOUR.duesMonths[0],
   // 예전 상단 '우리 팀' 선택값이 남아 있으면 게시판 작성자 기본값으로만 쓴다 (화면에는 없음)
   myTeam: store.get(CONFIG.teamKey, ""),
@@ -417,18 +500,9 @@ function commentList(post) {
    ⑦ 공통 렌더 — 연결 상태
    ───────────────────────────────────────────────────────── */
 function renderSyncbar() {
-  const badge = $("#conn-badge");
-  if (!badge) return;
-  if (state.connected) {
-    const t = state.updatedAt ? new Date(state.updatedAt) : null;
-    badge.textContent = t
-      ? `● 실시간 공유 ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`
-      : "● 실시간 공유";
-    badge.className = "conn is-on";
-  } else {
-    badge.textContent = state.loadedOnce ? "○ 연결 끊김" : "○ 연결 중…";
-    badge.className = "conn is-off";
-  }
+  // 동기화 자체는 조용히 계속 돌고, 화면에는 관리자 버튼만 둔다.
+  renderAdminBtn();
+  applyAdminUI();
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -549,9 +623,9 @@ function renderNotices() {
           <span class="notice-chevron" aria-hidden="true">▾</span>
         </summary>
         <div class="notice-body">${esc(n.body || "")}</div>
-        <div class="notice-actions">
+        ${isAdmin() ? `<div class="notice-actions">
           <button class="btn-mini" type="button" data-notice-del="${esc(n.id)}">삭제</button>
-        </div>
+        </div>` : ""}
       </details>
     `).join("")
     : `<p class="empty">아직 공지가 없습니다. 아래 <b>새 공지 등록</b>에서 첫 공지를 남겨 주세요.</p>`;
@@ -657,10 +731,13 @@ function renderDues() {
     ? confirmed.map((t) => {
       const months = state.dues[t.id] || {};
       const amount = Number(months[m]) || 0;
+      const mark = amount > 0 ? "✓" : "○";
       return `
         <li>
-          <label class="deposit-item">
-            <input type="checkbox" data-dues-team="${t.id}" data-dues-month="${m}" ${amount > 0 ? "checked" : ""}>
+          <label class="deposit-item${isAdmin() ? "" : " is-readonly"}">
+            ${isAdmin()
+              ? `<input type="checkbox" data-dues-team="${t.id}" data-dues-month="${m}" ${amount > 0 ? "checked" : ""}>`
+              : `<span class="deposit-mark${amount > 0 ? " is-paid" : ""}" aria-hidden="true">${mark}</span>`}
             <span class="deposit-text"><strong>${esc(t.name)}</strong><small>${esc(monthLabel(m))} · ${won(TOUR.monthlyDues)}</small></span>
             <span class="badge ${amount > 0 ? "badge-blue" : "badge-gray"}">${amount > 0 ? "입금" : "미입금"}</span>
           </label>
@@ -677,7 +754,7 @@ function renderDues() {
         <td>${esc(e.item)}</td>
         <td class="num">${won(e.amount)}</td>
         <td class="muted">${esc(e.note || "")}</td>
-        <td><button class="icon-btn" type="button" data-expense-del="${esc(e.id)}" aria-label="삭제">✕</button></td>
+        <td>${isAdmin() ? `<button class="icon-btn" type="button" data-expense-del="${esc(e.id)}" aria-label="삭제">✕</button>` : ""}</td>
       </tr>`).join("")
     : `<tr><td colspan="5" class="empty-cell">아직 사용내역이 없습니다.</td></tr>`;
 }
@@ -731,7 +808,7 @@ function renderVote() {
                     <span class="option-count">${voters.length}표</span>
                     <span class="option-caret" aria-hidden="true">›</span>
                   </button>
-                  <button class="icon-btn option-del" type="button" data-option-del-poll="${esc(poll.id)}" data-option-del="${esc(o.id)}" aria-label="후보 삭제">✕</button>
+                  ${isAdmin() ? `<button class="icon-btn option-del" type="button" data-option-del-poll="${esc(poll.id)}" data-option-del="${esc(o.id)}" aria-label="후보 삭제">✕</button>` : ""}
                 </li>`;
             }).join("") : `<li><p class="empty">아직 후보가 없습니다. 아래에서 첫 후보를 추가해 주세요.</p></li>`}
           </ul>
@@ -774,7 +851,7 @@ function pollCommentSection(poll) {
                     <p class="poll-comment-head">
                       <b class="poll-comment-author">${esc(c.author || "이름 없음")}</b>
                       <span class="poll-comment-time">${esc(fmtDateTime(c.ts))}</span>
-                      <button class="icon-btn tiny" type="button" data-poll-comment-del="${esc(c.id)}" data-poll-comment-poll="${esc(poll.id)}" aria-label="의견 삭제">✕</button>
+                      ${isAdmin() ? `<button class="icon-btn tiny" type="button" data-poll-comment-del="${esc(c.id)}" data-poll-comment-poll="${esc(poll.id)}" aria-label="의견 삭제">✕</button>` : ""}
                     </p>
                     <p class="poll-comment-body">${esc(c.body).replace(/\n/g, "<br>")}</p>
                   </li>`).join("")
@@ -936,14 +1013,14 @@ function renderBoard() {
               <p class="post-author">${esc(p.author || "이름 없음")} <span class="post-date">${esc(fmtDate(p.ts))}</span></p>
               <h2 class="post-title">${esc(p.title || "(제목 없음)")}</h2>
             </div>
-            <button class="icon-btn" type="button" data-post-del="${esc(p.id)}" aria-label="글 삭제">✕</button>
+            ${isAdmin() ? `<button class="icon-btn" type="button" data-post-del="${esc(p.id)}" aria-label="글 삭제">✕</button>` : ""}
           </header>
           <div class="post-body">${esc(p.body || "").replace(/\n/g, "<br>")}</div>
           <div class="comments">
             ${comments.length ? comments.map((c) => `
               <div class="comment">
                 <p class="comment-head"><b>${esc(c.author || "?")}</b> <span>${esc(fmtDate(c.ts))}</span>
-                  <button class="icon-btn tiny" type="button" data-comment-del-post="${esc(p.id)}" data-comment-del="${esc(c.id)}" aria-label="댓글 삭제">✕</button>
+                  ${isAdmin() ? `<button class="icon-btn tiny" type="button" data-comment-del-post="${esc(p.id)}" data-comment-del="${esc(c.id)}" aria-label="댓글 삭제">✕</button>` : ""}
                 </p>
                 <p class="comment-body">${esc(c.body).replace(/\n/g, "<br>")}</p>
               </div>`).join("") : ""}
@@ -1053,6 +1130,13 @@ function bindEvents() {
       return;
     }
 
+    // 삭제(✕)는 관리자 모드에서만 — 일반 친척 화면에는 버튼 자체가 없다
+    const delBtn = e.target.closest("[data-notice-del],[data-expense-del],[data-option-del],[data-post-del],[data-comment-del],[data-poll-comment-del]");
+    if (delBtn && !isAdmin()) {
+      toast("삭제는 관리자 모드에서만 할 수 있어요");
+      return;
+    }
+
     const statusBtn = e.target.closest("[data-team-status]");
     if (statusBtn) {
       const id = statusBtn.dataset.teamStatus;
@@ -1145,6 +1229,19 @@ function bindEvents() {
     const refresh = e.target.closest("#refresh-btn");
     if (refresh) { db.pull().then((ok) => toast(ok ? "최신 내용으로 새로고침했습니다" : "연결이 끊겨 있어요")); }
 
+    const adminBtn = e.target.closest("#admin-btn");
+    if (adminBtn) {
+      if (isAdmin()) { setAdmin(false); toast("관리자 모드를 잠갔습니다"); }
+      else openAdminModal();
+      return;
+    }
+
+    const adminClose = e.target.closest("#admin-close, #admin-cancel");
+    if (adminClose) { closeAdminModal(); return; }
+
+    const adminBackdrop = e.target.closest("#admin-modal");
+    if (adminBackdrop && e.target === adminBackdrop) { closeAdminModal(); return; }
+
     const writeToggle = e.target.closest("#board-write-toggle");
     if (writeToggle) { setBoardWriteOpen(!isBoardWriteOpen()); return; }
 
@@ -1157,6 +1254,8 @@ function bindEvents() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      const adminModal = $("#admin-modal");
+      if (adminModal && !adminModal.hidden) { closeAdminModal(); e.preventDefault(); return; }
       const backdrop = $("#vote-sheet");
       if (backdrop && !backdrop.hidden) { closeVoteSheet(); e.preventDefault(); }
     }
@@ -1174,6 +1273,7 @@ function bindEvents() {
       return;
     }
     if (t.matches("[data-dues-team]")) {
+      if (!isAdmin()) return;
       const teamId = t.dataset.duesTeam;
       const month = t.dataset.duesMonth;
       if (t.checked) write(`/dues/${teamId}/${month}`, TOUR.monthlyDues, `${teamName(teamId)} ${monthLabel(month)} 입금 처리`);
@@ -1232,6 +1332,7 @@ function bindEvents() {
 
     if (form.id === "notice-form") {
       e.preventDefault();
+      if (!isAdmin()) { toast("공지 등록은 관리자 모드에서만 할 수 있어요"); return; }
       const title = $("#notice-title").value.trim();
       const body = $("#notice-body").value.trim();
       if (!title || !body) { toast("제목과 내용을 입력해 주세요."); return; }
@@ -1255,6 +1356,7 @@ function bindEvents() {
 
     if (form.id === "expense-form") {
       e.preventDefault();
+      if (!isAdmin()) { toast("사용내역 추가는 관리자 모드에서만 할 수 있어요"); return; }
       const item = $("#expense-item").value.trim();
       const amount = Number($("#expense-amount").value) || 0;
       const date = $("#expense-date").value;
@@ -1413,6 +1515,10 @@ function enterApp() {
 function init() {
   bindEvents();
   $("#gate-form").addEventListener("submit", submitGate);
+  const adminForm = $("#admin-form");
+  if (adminForm) adminForm.addEventListener("submit", submitAdminModal);
+  applyAdminUI();
+  renderAdminBtn();
   window.addEventListener("hashchange", () => {
     if (!$("#app").hidden) route(currentHashView());
   });

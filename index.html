@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2f7a56">
   <meta name="description" content="2027년 3월 6일~7일 우리 가족·친척 봄 여행 준비 페이지 — 공지, 참여자, 회비, 투표, 게시판">
   <title>우리 가족 여행 · 2027 봄</title>
-  <link rel="stylesheet" href="styles.css?v=20261130x">
+  <link rel="stylesheet" href="styles.css?v=20261130y">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏖️</text></svg>">
 </head>
 <body>
@@ -47,8 +47,7 @@
         </nav>
       </div>
       <div class="syncbar" id="syncbar">
-        <span class="conn" id="conn-badge">연결 확인 중…</span>
-        <button class="btn-mini" id="refresh-btn" type="button" title="새로고침">↻</button>
+        <button class="btn-mini admin-btn" id="admin-btn" type="button" aria-pressed="false" aria-label="관리자 모드 켜기">🔒 관리자</button>
       </div>
     </header>
 
@@ -101,7 +100,7 @@
 
           <div class="notice-list" id="notice-list"><!-- JS --></div>
 
-          <details class="panel add-panel" id="notice-add-panel">
+          <details class="panel add-panel" id="notice-add-panel" hidden>
             <summary class="add-summary">✏️ 새 공지 등록</summary>
             <form class="stack-form" id="notice-form">
               <label class="field">
@@ -213,7 +212,7 @@
               </table>
             </div>
 
-            <details class="add-panel" id="expense-add-panel">
+            <details class="add-panel" id="expense-add-panel" hidden>
               <summary class="add-summary">➕ 사용내역 추가</summary>
               <form class="stack-form" id="expense-form">
                 <div class="form-row">
@@ -345,8 +344,33 @@
     </div>
   </div>
 
+  <!-- ── 관리자 모드 암호 창 ─────────────────────────────── -->
+  <div class="sheet-backdrop admin-backdrop" id="admin-modal" hidden>
+    <div class="sheet admin-sheet" role="dialog" aria-modal="true" aria-labelledby="admin-title" aria-describedby="admin-sub">
+      <div class="sheet-grab admin-grab" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <div class="sheet-head-text">
+          <h2 class="sheet-title" id="admin-title">🔒 관리자 모드</h2>
+          <p class="sheet-sub" id="admin-sub">관리자 암호를 입력해 주세요</p>
+        </div>
+        <button class="sheet-close" type="button" id="admin-close" aria-label="닫기">✕</button>
+      </header>
+      <form class="admin-form" id="admin-form" autocomplete="off">
+        <label class="sr-only" for="admin-password">관리자 암호</label>
+        <input class="gate-input admin-input" id="admin-password" type="password" inputmode="numeric"
+               placeholder="암호" autocomplete="current-password" required>
+        <p class="gate-error" id="admin-error" role="alert" hidden>암호가 맞지 않아요. 다시 확인해 주세요.</p>
+        <div class="admin-actions">
+          <button class="btn btn-secondary" type="button" id="admin-cancel">취소</button>
+          <button class="btn btn-primary" type="submit">확인</button>
+        </div>
+      </form>
+      <p class="admin-foot">관리자 모드에서만 공지 등록·회비 관리·삭제(✕)를 할 수 있어요. 다 쓰면 <b>🔓 관리자</b>를 다시 눌러 잠가 주세요.</p>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script src="app.js?v=20261130x"></script>
+  <script src="app.js?v=20261130y"></script>
 </body>
 </html>

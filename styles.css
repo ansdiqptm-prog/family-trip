@@ -165,13 +165,48 @@ img { max-width: 100%; display: block; }
 }
 
 .syncbar {
-  display: flex; align-items: center; gap: 8px;
-  padding: 0 14px 9px;
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 0 14px 6px;
   max-width: 1040px; margin: 0 auto;
 }
-.conn { margin-left: auto; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
-.conn.is-on { color: var(--green); }
-.conn.is-off { color: var(--ink-3); }
+
+/* ── 관리자 모드 ─────────────────────────────────────── */
+.admin-btn {
+  flex: none; min-height: 26px; padding: 0 9px;
+  font-size: 11.5px; letter-spacing: -.01em;
+  color: var(--ink-2); background: transparent;
+}
+.admin-btn:hover { background: var(--paper); }
+.admin-btn.is-on {
+  border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark);
+}
+.admin-backdrop { align-items: center; padding: 20px; }
+.admin-sheet {
+  max-width: 348px; border-radius: 22px;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.admin-grab { display: none; }
+.admin-form { display: grid; gap: 9px; margin-top: 14px; }
+.admin-input { min-height: 48px; }
+.admin-actions { display: flex; gap: 8px; }
+.admin-actions .btn { flex: 1 1 0; }
+.admin-foot {
+  margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
+  color: var(--ink-3); font-size: 11.5px; line-height: 1.55;
+}
+.admin-foot b { color: var(--accent-dark); font-weight: 800; }
+
+/* 일반 모드: 입금 여부 읽기 전용 표시 */
+.deposit-mark {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px;
+  border: 1.5px solid var(--line); border-radius: 7px;
+  background: var(--cream); color: var(--ink-3);
+  font-size: 12px; font-weight: 800; line-height: 1;
+}
+.deposit-mark.is-paid { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); }
+.deposit-item.is-readonly { cursor: default; }
+.deposit-item.is-readonly:hover { background: transparent; border-color: transparent; }
 
 /* ── 레이아웃 ─────────────────────────────────────────── */
 .container { max-width: 1040px; margin: 0 auto; padding: 16px 14px 40px; }
