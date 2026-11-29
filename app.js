@@ -469,9 +469,9 @@ function renderHome() {
 
   const quick = [
     { nav: "notices", emoji: "📢", title: "공지사항", sub: `공지 ${notices.length}건 · 새 공지 등록` },
+    { nav: "vote", emoji: "🗳️", title: "투표", sub: `후보 ${optionCount}곳` },
     { nav: "members", emoji: "👥", title: "참여자", sub: `확정 ${confirmed} · 미정 ${pending}` },
     { nav: "dues", emoji: "💰", title: "회비", sub: `입금 ${won(inSum)}` },
-    { nav: "vote", emoji: "🗳️", title: "투표", sub: `후보 ${optionCount}곳` },
     { nav: "board", emoji: "💬", title: "게시판", sub: `글 ${posts.length}건` }
   ];
   $("#home-quick").innerHTML = quick.map((q) => `
