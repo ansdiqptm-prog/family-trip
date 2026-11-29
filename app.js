@@ -3,7 +3,9 @@
    순수 바닐라 JS · 외부 라이브러리 없음
    · 입장 암호 게이트 (SHA-256 비교)
    · Firebase Realtime Database 실시간 공유
-     경로: /family_trip_2027  (로그인 없이 열린 경로)
+     경로: /family_trip_2027  (Firebase 인증 토큰이 있어야 읽고 쓸 수 있습니다.
+     이 사이트 전용 계정으로 자동 로그인하고, 계정 비밀번호는 코드에 두지 않고
+     방문자가 넣은 입장 암호에서 유도합니다.)
    ========================================================= */
 
 /* ─────────────────────────────────────────────────────────
@@ -22,7 +24,17 @@ const CONFIG = {
   },
   db: {
     base: "https://jarvis-family-office-default-rtdb.asia-southeast1.firebasedatabase.app/family_trip_2027",
-    pollMs: 10000
+    pollMs: 10000,
+    // 여행 사이트 전용 공용 계정. 비밀번호는 저장소에 두지 않고
+    // 입장 암호에서 유도합니다(salt + 입장 암호 + suffix 의 SHA-256).
+    // RTDB 규칙: /family_trip_2027 은 이 계정만, 비서실 경로는 이 계정을 제외한 로그인 사용자만.
+    auth: {
+      email: "trip@jarvis.local",
+      apiKey: "AIzaSyBzqrzbaqOY2qsyFFtvCRNJifVzssiF9YU",
+      salt: "ft2027|",
+      suffix: "|jarvis-family-office",
+      key: "familyTrip2027.auth.v1"
+    }
   },
   teamKey: "familyTrip2027.team.v2",
   // 이 기기가 투표별로 고른 팀 (pollId → teamId) — 기기당 1표 잠금용
@@ -297,19 +309,120 @@ function myTeamName() {
 }
 
 /* ─────────────────────────────────────────────────────────
-   ⑤ RTDB (REST) — 로그인 없이 열린 경로
+   ④-2 Firebase Auth (이메일/비밀번호 · REST)
+   · 여행 사이트 전용 계정(trip@jarvis.local)으로 자동 로그인합니다.
+   · 계정 비밀번호는 코드에 없습니다 — 방문자가 넣은 입장 암호에서 유도합니다.
+   · 받은 ID 토큰을 RTDB 요청(?auth=)에 붙이고, 만료 5분 전부터 스스로 갱신합니다.
+   ───────────────────────────────────────────────────────── */
+const auth = { idToken: "", refreshToken: "", expiresAt: 0, email: "" };
+
+function authLoad() {
+  const saved = store.get(CONFIG.db.auth.key, null);
+  if (saved && typeof saved.refreshToken === "string" && saved.refreshToken) {
+    auth.idToken = typeof saved.idToken === "string" ? saved.idToken : "";
+    auth.refreshToken = saved.refreshToken;
+    auth.expiresAt = Number(saved.expiresAt) || 0;
+    auth.email = typeof saved.email === "string" ? saved.email : "";
+  }
+}
+
+function authSave() {
+  store.set(CONFIG.db.auth.key, {
+    idToken: auth.idToken, refreshToken: auth.refreshToken,
+    expiresAt: auth.expiresAt, email: auth.email
+  });
+}
+
+function authClear() {
+  auth.idToken = "";
+  auth.refreshToken = "";
+  auth.expiresAt = 0;
+  auth.email = "";
+  store.remove(CONFIG.db.auth.key);
+}
+
+/* 입장 암호 → 여행 사이트 계정 비밀번호 */
+async function tripPassword(gatePassword) {
+  return sha256Hex(CONFIG.db.auth.salt + gatePassword + CONFIG.db.auth.suffix);
+}
+
+async function authSignIn(gatePassword) {
+  const password = await tripPassword(gatePassword);
+  const url = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" +
+    encodeURIComponent(CONFIG.db.auth.apiKey);
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: CONFIG.db.auth.email, password, returnSecureToken: true })
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || !out.idToken) {
+    const code = (out && out.error && out.error.message) || ("HTTP " + res.status);
+    throw Object.assign(new Error(code), { code });
+  }
+  auth.idToken = out.idToken;
+  auth.refreshToken = out.refreshToken;
+  auth.expiresAt = Date.now() + (Number(out.expiresIn) || 3600) * 1000;
+  auth.email = out.email || CONFIG.db.auth.email;
+  authSave();
+  return auth.email;
+}
+
+async function authRefresh() {
+  if (!auth.refreshToken) throw Object.assign(new Error("auth-required"), { code: "auth-required" });
+  const url = "https://securetoken.googleapis.com/v1/token?key=" + encodeURIComponent(CONFIG.db.auth.apiKey);
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(auth.refreshToken)
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || !out.id_token) {
+    authClear();
+    throw Object.assign(new Error("auth-required"), { code: "auth-required" });
+  }
+  auth.idToken = out.id_token;
+  auth.refreshToken = out.refresh_token || auth.refreshToken;
+  auth.expiresAt = Date.now() + (Number(out.expires_in) || 3600) * 1000;
+  authSave();
+  return auth.idToken;
+}
+
+async function authToken(force) {
+  if (!force && auth.idToken && Date.now() < auth.expiresAt - 5 * 60 * 1000) return auth.idToken;
+  return authRefresh();
+}
+
+/* ─────────────────────────────────────────────────────────
+   ⑤ RTDB (REST) — Firebase 인증 토큰 필요
    ───────────────────────────────────────────────────────── */
 const db = {
   _es: null,
   _timer: null,
   _debounce: null,
 
-  url(path) {
-    return CONFIG.db.base + (path || "") + ".json";
+  url(path, token) {
+    const t = token === undefined ? auth.idToken : token;
+    return CONFIG.db.base + (path || "") + ".json" + (t ? "?auth=" + encodeURIComponent(t) : "");
+  },
+
+  async request(url, opts) {
+    try {
+      return await fetch(url, Object.assign({ cache: "no-store" }, opts || {}));
+    } catch (e) {
+      throw Object.assign(new Error("network"), { network: true });
+    }
   },
 
   async fetchJson(path, opts) {
-    const res = await fetch(this.url(path), Object.assign({ cache: "no-store" }, opts || {}));
+    let token = null;
+    try { token = await authToken(); } catch (e) { token = auth.idToken || null; }
+    let res = await this.request(this.url(path, token), opts);
+    if (res.status === 401 || res.status === 403) {
+      /* 토큰이 만료됐거나 폐기됐을 수 있음 → 한 번 새로 받아 다시 시도 */
+      try { token = await authToken(true); } catch (e) { token = null; }
+      if (token) res = await this.request(this.url(path, token), opts);
+    }
     if (!res.ok) throw Object.assign(new Error("HTTP " + res.status), { status: res.status });
     return res.json().catch(() => null);
   },
@@ -333,6 +446,12 @@ const db = {
     } catch (e) {
       state.connected = false;
       renderSyncbar();
+      /* 인증이 없거나 폐기됐으면 입장 화면으로 돌아가 암호를 다시 받는다 */
+      if (e && (e.status === 401 || e.status === 403)) {
+        authClear();
+        store.remove(CONFIG.gate.key);
+        showGate("다시 한 번 입장 암호를 넣어 주세요.");
+      }
       return false;
     }
   },
@@ -349,11 +468,14 @@ const db = {
     await this.fetchJson(path, { method: "DELETE" });
   },
 
-  startLive() {
+  async startLive() {
     this.stopLive();
+    let token = "";
+    try { token = await authToken(); } catch (e) { token = ""; }
+    if (!token) { this.startPolling(); return; }
     if (typeof EventSource !== "undefined") {
       try {
-        const es = new EventSource(this.url(""));
+        const es = new EventSource(this.url("", token));
         this._es = es;
         const refresh = () => {
           clearTimeout(this._debounce);
@@ -363,16 +485,20 @@ const db = {
         es.addEventListener("patch", refresh);
         es.onopen = () => {
           state.connected = true;
-          if (this._timer) { clearInterval(this._timer); this._timer = null; }
           renderSyncbar();
         };
         es.onerror = () => {
           state.connected = false;
           renderSyncbar();
-          this.startPolling();
+          /* 토큰이 만료돼 스트림이 거부됐으면 새 토큰으로 다시 연다(자동 재연결은 옛 주소를 계속 시도함) */
+          if (this._es === es && auth.expiresAt && Date.now() >= auth.expiresAt - 60 * 1000) {
+            try { es.close(); } catch (e) { /* 무시 */ }
+            this._es = null;
+            setTimeout(() => this.startLive(), 1500);
+          }
         };
       } catch (e) {
-        this.startPolling();
+        /* 스트림을 못 열면 폴링으로 */
       }
     }
     this.startPolling();
@@ -1489,18 +1615,42 @@ async function submitGate(e) {
   e.preventDefault();
   const input = $("#gate-password");
   const err = $("#gate-error");
+  const btn = $("#gate-form .gate-btn");
   const value = input.value.trim();
   if (!value) return;
   const hash = await sha256Hex(value);
   if (hash !== CONFIG.gate.sha256) {
+    err.textContent = "암호가 맞지 않아요. 다시 확인해 주세요.";
     err.hidden = false;
     input.value = "";
     input.focus();
     return;
   }
   err.hidden = true;
+  if (btn) { btn.disabled = true; btn.textContent = "연결하는 중…"; }
+  try {
+    /* 여행 사이트 전용 계정으로 자동 로그인 — 입장 암호에서 비밀번호를 유도한다 */
+    await authSignIn(value);
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = "들어가기"; }
+    err.textContent = "연결이 잠시 안 돼요. 잠깐 뒤에 다시 눌러 주세요.";
+    err.hidden = false;
+    return;
+  }
+  if (btn) { btn.disabled = false; btn.textContent = "들어가기"; }
   store.set(CONFIG.gate.key, Date.now());
   enterApp();
+}
+
+/* 입장 화면으로 되돌린다(인증이 없거나 폐기됐을 때) */
+function showGate(message) {
+  db.stopLive();
+  $("#app").hidden = true;
+  $("#gate").hidden = false;
+  const input = $("#gate-password");
+  const err = $("#gate-error");
+  if (message && err) { err.textContent = message; err.hidden = false; }
+  if (input) { input.value = ""; input.focus(); }
 }
 
 function enterApp() {
@@ -1534,7 +1684,8 @@ function init() {
     if (!$("#app").hidden) route(currentHashView());
   });
 
-  if (store.get(CONFIG.gate.key, 0)) {
+  authLoad();
+  if (store.get(CONFIG.gate.key, 0) && auth.refreshToken) {
     enterApp();
   } else {
     $("#gate").hidden = false;
