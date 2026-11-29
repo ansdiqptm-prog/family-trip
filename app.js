@@ -59,14 +59,14 @@ const TEAMS = [
   { id: "sungyi",   name: "성이",     status: "confirmed" },
   { id: "sumin",    name: "수민이",   status: "confirmed" },
 
-  { id: "boram",    name: "보람이네", status: "pending" },
-  { id: "esther",   name: "에스더네", status: "pending" },
-  { id: "hyun",     name: "현이네",   status: "pending" },
   { id: "sunwoo",   name: "선우네",   status: "pending" },
   { id: "bunseung", name: "분승이네", status: "pending" },
+  { id: "esther",   name: "에스더네", status: "pending" },
+  { id: "boram",    name: "보람이네", status: "pending" },
   { id: "sewon",    name: "세원이",   status: "pending" },
-  { id: "hyojin",   name: "효진이",   status: "pending" },
-  { id: "suhyun",   name: "수현이",   status: "pending" }
+  { id: "hyun",     name: "현이네",   status: "pending" },
+  { id: "suhyun",   name: "수현이",   status: "pending" },
+  { id: "hyojin",   name: "효진이",   status: "pending" }
 ];
 
 const STATUS_LABEL = { confirmed: "확정", pending: "미정", declined: "불참" };
