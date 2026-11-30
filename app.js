@@ -927,9 +927,7 @@ function renderVote() {
       const votes = pollVotes(poll.id);
       const totalVotes = Object.keys(votes).length;
       const devTeam = liveDeviceTeam(poll.id);
-      const devTeamName = devTeam ? (teamName(devTeam) || "") : "";
       const devOptionId = devTeam ? votes[devTeam] : "";
-      const devOption = devOptionId ? options.find((o) => o.id === devOptionId) : null;
       return `
         <section class="panel poll" data-poll="${esc(poll.id)}">
           <div class="poll-head">
@@ -941,7 +939,6 @@ function renderVote() {
           </div>
           <p class="poll-meta">마감 ${esc(poll.deadline || "추후 공지")}</p>
           <p class="poll-lock">🔒 한 기기당 1표만 투표할 수 있어요 (변경·취소 가능)</p>
-          ${devTeam ? `<p class="device-vote-line" data-device-vote="${esc(poll.id)}">📱 이 기기 표: <b>${esc(devTeamName)}</b>${devOption ? ` · ${esc(devOption.label)}` : ""}</p>` : ""}
           <ul class="option-list">
             ${options.length ? options.map((o) => {
               const voters = optionVoters(poll.id, o.id);
