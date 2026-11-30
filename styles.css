@@ -436,6 +436,34 @@ img { max-width: 100%; display: block; }
 .rule-main { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
 .rule-main em { color: var(--accent-dark); font-style: normal; }
 .rule-sub { margin-top: 3px; color: var(--ink-2); font-size: 12.5px; }
+
+/* 모임통장 계좌 안내 + 복사 */
+.rule-account {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  margin-top: 12px; padding: 10px 12px;
+  border: 1px solid #cfe4d8; border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+.rule-account-bank {
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-dark);
+  font-size: 11px; font-weight: 800; white-space: nowrap;
+}
+.rule-account-num {
+  color: var(--ink); font-size: 15px; font-weight: 800;
+  letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+.rule-account-holder { color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+.rule-copy-btn {
+  margin-left: auto; min-height: 32px; padding: 0 12px;
+  border: 1px solid #bfd9cb; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-dark);
+  font-size: 12.5px; font-weight: 800; cursor: pointer;
+  transition: transform .08s ease, background .15s ease, color .15s ease;
+}
+.rule-copy-btn:active { transform: scale(.97); }
+.rule-copy-btn.is-done { background: var(--accent); border-color: var(--accent); color: #fff; }
 .money-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
 .money-card { padding: 12px 10px; border-radius: var(--radius-sm); background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .money-card.is-balance { background: var(--green-soft); border-color: #c4e1d1; }

@@ -253,6 +253,46 @@ function toast(message) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
 }
 
+/* 계좌번호 복사 — 클립보드 API, 막히면 예전 방식으로 한 번 더 */
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (err) { /* 아래 예전 방식 시도 */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch (err) {
+    return false;
+  }
+}
+
+async function copyAccount(btn) {
+  const text = btn.dataset.copyAccount || "";
+  const ok = text ? await copyText(text) : false;
+  if (!ok) { toast("복사하지 못했어요. 계좌번호를 길게 눌러 복사해 주세요"); return; }
+  const label = btn.textContent;
+  btn.textContent = "✓ 복사됨";
+  btn.classList.add("is-done");
+  toast(`계좌번호 ${text} 복사됨`);
+  setTimeout(() => {
+    btn.textContent = label;
+    btn.classList.remove("is-done");
+  }, 1600);
+}
+
 /* ─────────────────────────────────────────────────────────
    ④ 상태
    ───────────────────────────────────────────────────────── */
@@ -1244,6 +1284,12 @@ function currentHashView() {
    ───────────────────────────────────────────────────────── */
 function bindEvents() {
   document.addEventListener("click", (e) => {
+    const copyBtn = e.target.closest("[data-copy-account]");
+    if (copyBtn) {
+      copyAccount(copyBtn);
+      return;
+    }
+
     const nav = e.target.closest("[data-nav]");
     if (nav) {
       e.preventDefault();
