@@ -947,16 +947,15 @@ function renderVote() {
               const voters = optionVoters(poll.id, o.id);
               const pct = totalVotes ? Math.round((voters.length / totalVotes) * 100) : 0;
               const isDevice = devOptionId === o.id;
-              const noteParts = [];
-              if (o.note) noteParts.push(esc(o.note));
-              if (voters.length) noteParts.push(esc(voters.map((t) => teamName(t) || "?").join(", ")));
+              const voterNames = voters.map((t) => teamName(t) || "?");
               return `
                 <li class="option">
                   <button type="button" class="option-btn${isDevice ? " is-device" : ""}" data-vote-poll="${esc(poll.id)}" data-vote-option="${esc(o.id)}" aria-haspopup="dialog">
                     <span class="option-bar" style="width:${pct}%"></span>
                     <span class="option-main">
                       <span class="option-label">${esc(o.label)}${isDevice ? ' <span class="device-badge">내 기기</span>' : ""}</span>
-                      ${noteParts.length ? `<span class="option-note">${noteParts.join(" · ")}</span>` : ""}
+                      ${o.note ? `<span class="option-note">${esc(o.note)}</span>` : ""}
+                      ${voterNames.length ? `<span class="option-voters"><span class="option-voters-icon" aria-hidden="true">🗳️</span>${voterNames.map((n) => `<span class="option-voter">${esc(n)}</span>`).join("")}</span>` : ""}
                     </span>
                     <span class="option-count">${voters.length}표</span>
                     <span class="option-caret" aria-hidden="true">›</span>

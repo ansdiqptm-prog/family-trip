@@ -547,7 +547,17 @@ img { max-width: 100%; display: block; }
 }
 .option-main { position: relative; display: flex; flex-direction: column; min-width: 0; }
 .option-label { font-size: 13.5px; font-weight: 800; letter-spacing: -.01em; }
-.option-note { color: var(--ink-3); font-size: 11.5px; }
+.option-note { display: block; margin-top: 2px; color: var(--ink-3); font-size: 11.5px; }
+.option-voters {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px;
+  margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--line);
+}
+.option-voters-icon { font-size: 10px; line-height: 1; opacity: .85; }
+.option-voter {
+  display: inline-flex; align-items: center; padding: 1px 7px;
+  border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark);
+  font-size: 10.5px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap;
+}
 .option-count { position: relative; margin-left: auto; color: var(--accent-dark); font-size: 13px; font-weight: 900; white-space: nowrap; }
 .option-caret { position: relative; flex: none; margin-left: 2px; color: #b3c3b4; font-size: 17px; line-height: 1; }
 .option-del { color: #b3c3b4; }
