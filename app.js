@@ -743,14 +743,34 @@ function renderHome() {
 /* ─────────────────────────────────────────────────────────
    ⑨ 공지
    ───────────────────────────────────────────────────────── */
+/* 사용자가 직접 펼친 공지는 기억해 둔다 — 10초 폴링·재렌더 뒤에도 접히지 않게 */
+const noticeOpenIds = new Set();
+let noticeOpenInit = false;
+let noticeRenderKey = null;
+
 function renderNotices() {
   const root = $("#view-notices");
   if (isEditing(root)) return;
 
   const notices = noticeList();
-  $("#notice-list").innerHTML = notices.length
-    ? notices.map((n, i) => `
-      <details class="notice-item" ${i === 0 ? "open" : ""}>
+  const list = $("#notice-list");
+  /* 내용이 그대로면 DOM을 다시 그리지 않는다 (펼침 상태·포커스·스크롤 유지) */
+  const key = (isAdmin() ? "A" : "U") + JSON.stringify(notices);
+  if (key === noticeRenderKey) return;
+  noticeRenderKey = key;
+
+  /* 처음 한 번만 맨 위 공지를 펼쳐 둔다 (이후엔 사용자가 접으면 접힌 채로) */
+  if (!noticeOpenInit) {
+    noticeOpenInit = true;
+    if (notices.length) noticeOpenIds.add(notices[0].id);
+  }
+  const alive = {};
+  notices.forEach((n) => { alive[n.id] = true; });
+  noticeOpenIds.forEach((id) => { if (!alive[id]) noticeOpenIds.delete(id); });
+
+  list.innerHTML = notices.length
+    ? notices.map((n) => `
+      <details class="notice-item" data-notice-id="${esc(n.id)}"${noticeOpenIds.has(n.id) ? " open" : ""}>
         <summary class="notice-summary">
           <div class="notice-summary-main">
             <p class="notice-date">${esc(n.date || fmtDate(n.ts))}${n.pinned ? ' · <b>고정</b>' : ""}</p>
@@ -1284,6 +1304,21 @@ function bindEvents() {
     if (copyBtn) {
       copyAccount(copyBtn);
       return;
+    }
+
+    /* 공지 접기/펼치기 — 연 공지 ID를 기억해 두고, 직접 다시 눌러야 접힘 */
+    const noticeSummary = e.target.closest(".notice-summary");
+    if (noticeSummary) {
+      const item = noticeSummary.closest(".notice-item");
+      const noticeId = item && item.dataset ? item.dataset.noticeId : null;
+      if (item && noticeId != null) {
+        e.preventDefault();
+        const willOpen = !item.open;
+        item.open = willOpen;
+        if (willOpen) noticeOpenIds.add(noticeId);
+        else noticeOpenIds.delete(noticeId);
+        return;
+      }
     }
 
     const nav = e.target.closest("[data-nav]");
