@@ -82,7 +82,7 @@ const TEAMS = [
   { id: "hyojin",   name: "효진이",   status: "pending" }
 ];
 
-const STATUS_LABEL = { confirmed: "확정", pending: "미정", declined: "불참" };
+const STATUS_LABEL = { confirmed: "참여", pending: "미정", declined: "불참" };
 const STATUS_ORDER = ["confirmed", "pending", "declined"];
 const PLACE_POLL_ID = "place";
 // 새 후보 추가 폼 대신 '의견 남기기'를 붙이는 투표 (미혼 참여자 회비)
@@ -704,7 +704,7 @@ function renderHome() {
   $("#hero-chips").innerHTML = `
     <span class="chip">🗓️ ${esc(TOUR.dateShort)} 확정</span>
     <span class="chip">📍 장소 ${esc(TOUR.placeText)} · 투표 중</span>
-    <span class="chip">👥 확정 ${confirmed} · 미정 ${pending}${declined ? ` · 불참 ${declined}` : ""}</span>
+    <span class="chip">👥 참여 ${confirmed} · 미정 ${pending}${declined ? ` · 불참 ${declined}` : ""}</span>
   `;
 
   $("#home-facts").innerHTML = `
@@ -728,7 +728,7 @@ function renderHome() {
 
   $("#home-stats").innerHTML = `
     <a class="stat" href="#members" data-nav="members">
-      <p class="stat-label">참여 확정</p>
+      <p class="stat-label">참여</p>
       <p class="stat-value">${confirmed}<small>팀</small></p>
       <p class="stat-note">미정 ${pending}팀</p>
     </a>
@@ -780,10 +780,10 @@ function noticeBodyHtml(body) {
 
 /* ── 참여자 자동 반영 ─────────────────────────────────────
    공지에 박아 둔 참여자 문구 대신, 지금 teams 상태로 매번 다시 계산해 그린다.
-   어느 기기에서 확정·미정·불참을 바꾸든 모든 기기의 공지가 같은 내용이 된다. */
+   어느 기기에서 참여·미정·불참을 바꾸든 모든 기기의 공지가 같은 내용이 된다. */
 const NOTICE_DATE_ID = "n_date";    // 여행 날짜 확정 공지 — '• 참여:' 줄
 const NOTICE_TEAMS_ID = "n_teams";  // 참여팀 현황 공지 — 제목·본문
-const NOTICE_TEAMS_GUIDE = "[참여자] 화면에서 팀별 확정·미정·불참 상태와 인원(성인·아이), 메모를 바로 바꿀 수 있습니다.";
+const NOTICE_TEAMS_GUIDE = "[참여자] 화면에서 팀별 참여·미정·불참 상태와 인원(성인·아이), 메모를 바로 바꿀 수 있습니다.";
 
 function participation() {
   return {
@@ -793,9 +793,9 @@ function participation() {
   };
 }
 
-/* '확정 8팀 · 미정 8팀' (+ 불참이 1팀 이상이면 ' · 불참 K팀') */
+/* '참여 8팀 · 미정 8팀' (+ 불참이 1팀 이상이면 ' · 불참 K팀') */
 function participationCountsText(p) {
-  let s = `확정 ${p.confirmed.length}팀 · 미정 ${p.pending.length}팀`;
+  let s = `참여 ${p.confirmed.length}팀 · 미정 ${p.pending.length}팀`;
   if (p.declined.length) s += ` · 불참 ${p.declined.length}팀`;
   return s;
 }
@@ -815,7 +815,7 @@ function noticeDisplayBody(n) {
     const firstLine = (body.split("\n").find((l) => l.trim()) || "").trim();
     const head = firstLine && firstLine.charAt(0) !== "•" ? firstLine : "참여팀 현황입니다.";
     const lines = [
-      `• 확정 ${p.confirmed.length}팀: ${p.confirmed.join(" · ") || "없음"}`,
+      `• 참여 ${p.confirmed.length}팀: ${p.confirmed.join(" · ") || "없음"}`,
       `• 미정 ${p.pending.length}팀: ${p.pending.join(" · ") || "없음"}`
     ];
     if (p.declined.length) lines.push(`• 불참 ${p.declined.length}팀: ${p.declined.join(" · ")}`);
@@ -831,7 +831,7 @@ function renderNotices() {
   const notices = noticeList();
   const list = $("#notice-list");
   /* 내용이 그대로면 DOM을 다시 그리지 않는다 (펼침 상태·포커스·스크롤 유지)
-     팀 상태(확정·미정·불참)가 바뀌면 참여자 문구도 바뀌므로 키에 함께 넣는다 */
+     팀 상태(참여·미정·불참)가 바뀌면 참여자 문구도 바뀌므로 키에 함께 넣는다 */
   const key = (isAdmin() ? "A" : "U") + JSON.stringify(notices) + "|" + JSON.stringify(state.teams);
   if (key === noticeRenderKey) return;
   noticeRenderKey = key;
@@ -932,7 +932,7 @@ function renderMembers() {
 
   $("#attend-summary").innerHTML = `
     <article class="attend-card is-confirmed">
-      <p class="attend-label">✅ 확정</p>
+      <p class="attend-label">✅ 참여</p>
       <p class="attend-value">${confirmed.length}팀</p>
       <p class="attend-names">성인 ${adultSum(confirmed)} · 아이 ${kidSum(confirmed)}</p>
     </article>
@@ -943,12 +943,12 @@ function renderMembers() {
     </article>
   `;
 
-  $("#team-grid-confirmed").innerHTML = confirmed.length ? memberList(confirmed) : `<p class="empty">확정된 팀이 없습니다.</p>`;
+  $("#team-grid-confirmed").innerHTML = confirmed.length ? memberList(confirmed) : `<p class="empty">참여한 팀이 없습니다.</p>`;
   $("#team-grid-pending").innerHTML = pending.length ? memberList(pending) : `<p class="empty">미정 팀이 없습니다.</p>`;
   const pendingSub = $("#pending-sub");
   if (pendingSub) {
     pendingSub.innerHTML = isAdmin()
-      ? "회신을 기다리는 팀이에요. 확정되면 상태를 <b>확정</b>으로 바꿔 주세요."
+      ? "회신을 기다리는 팀이에요. 참여가 정해지면 상태를 <b>참여</b>로 바꿔 주세요."
       : "회신을 기다리는 팀이에요. <b>미정 팀 정보는 관리자만 바꿀 수 있어요.</b>";
   }
   $("#declined-group").hidden = declined.length === 0;
@@ -995,7 +995,7 @@ function renderDues() {
           </label>
         </li>`;
     }).join("")
-    : `<li><p class="empty">확정된 팀이 없습니다.</p></li>`;
+    : `<li><p class="empty">참여한 팀이 없습니다.</p></li>`;
 
   const expenses = expenseList();
   $("#expense-total").textContent = won(outSum);
@@ -1175,7 +1175,7 @@ function renderSheet() {
   const devTeam = liveDeviceTeam(pollId);
   const devName = devTeam ? (teamName(devTeam) || "이 기기") : "";
   const groups = [
-    { status: "confirmed", icon: "✅", label: "확정" },
+    { status: "confirmed", icon: "✅", label: "참여" },
     { status: "pending", icon: "⏳", label: "미정" },
     { status: "declined", icon: "🙏", label: "불참" }
   ];
