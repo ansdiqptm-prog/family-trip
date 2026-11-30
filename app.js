@@ -651,8 +651,8 @@ function renderHome() {
   polls.forEach((p) => Object.keys(pollVotes(p.id)).forEach((t) => latestVoteTeams.add(t)));
 
   $("#hero-chips").innerHTML = `
-    <span class="chip chip-amber">🗓️ ${esc(TOUR.dateShort)} 확정</span>
-    <span class="chip chip-blue">📍 장소 ${esc(TOUR.placeText)} · 투표 중</span>
+    <span class="chip">🗓️ ${esc(TOUR.dateShort)} 확정</span>
+    <span class="chip">📍 장소 ${esc(TOUR.placeText)} · 투표 중</span>
     <span class="chip">👥 확정 ${confirmed} · 미정 ${pending}${declined ? ` · 불참 ${declined}` : ""}</span>
   `;
 
@@ -698,19 +698,6 @@ function renderHome() {
     </a>
   `;
 
-  const notices = noticeList();
-  const top = notices[0];
-  $("#home-notice").innerHTML = top
-    ? `<div class="home-notice">
-        <div class="home-notice-meta">
-          <span class="badge ${top.tag === "중요" ? "badge-accent" : "badge-blue"}">${esc(top.tag || "공지")}</span>
-          <span>${esc(top.date || fmtDate(top.ts))}</span>
-        </div>
-        <p class="home-notice-title">${esc(top.title)}</p>
-        <p class="home-notice-body">${esc(String(top.body || "").split("\n")[0])}</p>
-        <a class="link-more" href="#notices" data-nav="notices">자세히 보기 →</a>
-      </div>`
-    : `<p class="empty">아직 등록된 공지가 없습니다. <a href="#notices" data-nav="notices">공지</a>에서 첫 공지를 남겨 주세요.</p>`;
 }
 
 /* ─────────────────────────────────────────────────────────
