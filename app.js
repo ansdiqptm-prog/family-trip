@@ -591,11 +591,21 @@ function noticeList() {
     });
 }
 
+// 투표 노출 순서 고정값 (낮을수록 위). 목록에 없는 투표는 ts 순으로 뒤에 붙는다.
+const POLL_PRIORITY = { unmarried_fee: 0, place: 1 };
+function pollRank(poll) {
+  const fixed = POLL_PRIORITY[poll.id];
+  return fixed == null ? 999 : fixed;
+}
 function pollList() {
   return Object.keys(state.polls)
     .map((id) => Object.assign({ id }, state.polls[id]))
     .filter((p) => p && p.title)
-    .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    .sort((a, b) => {
+      const ra = pollRank(a), rb = pollRank(b);
+      if (ra !== rb) return ra - rb;
+      return (a.ts || 0) - (b.ts || 0);
+    });
 }
 function pollOptions(poll) {
   const o = poll.options || {};
