@@ -748,6 +748,19 @@ const noticeOpenIds = new Set();
 let noticeAutoOpenDone = false;
 let noticeRenderKey = null;
 
+/* 공지 본문·제목·날짜에 계좌번호가 나오면 본문 아래에 작은 복사 박스를 붙인다 */
+const ACCOUNT_NO = "79423934656";
+function noticeAccountBox(n) {
+  const haystack = [n && n.title, n && n.body, n && n.date].filter(Boolean).join("\n");
+  if (haystack.indexOf(ACCOUNT_NO) === -1) return "";
+  return `
+        <div class="notice-account">
+          <span class="notice-account-label">모임통장</span>
+          <span class="notice-account-num">카카오뱅크 ${ACCOUNT_NO} · 문야베스</span>
+          <button class="notice-copy-btn" type="button" data-copy-account="${ACCOUNT_NO}" aria-label="계좌번호 ${ACCOUNT_NO} 복사">복사</button>
+        </div>`;
+}
+
 function renderNotices() {
   const root = $("#view-notices");
   if (isEditing(root)) return;
@@ -781,7 +794,7 @@ function renderNotices() {
           </div>
           <span class="notice-chevron" aria-hidden="true">▾</span>
         </summary>
-        <div class="notice-body">${esc(n.body || "")}</div>
+        <div class="notice-body">${esc(n.body || "")}</div>${noticeAccountBox(n)}
         ${isAdmin() ? `<div class="notice-actions">
           <button class="btn-mini" type="button" data-notice-del="${esc(n.id)}">삭제</button>
         </div>` : ""}
