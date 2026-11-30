@@ -778,10 +778,12 @@ function renderNotices() {
   if (key === noticeRenderKey) return;
   noticeRenderKey = key;
 
-  /* 공지가 처음 들어온 뒤 한 번만 맨 위 공지를 펼쳐 둔다 (이후엔 사용자가 접으면 접힌 채로) */
+  /* 공지가 처음 들어온 뒤 한 번만 펼침 상태를 정한다 — 중요 공지(고정 또는 '중요' 태그)는 모두 펼쳐 두고,
+     중요 공지가 없으면 맨 위 공지를 펼쳐 둔다. 이후엔 사용자가 접으면 접힌 채로 유지된다. */
   if (!noticeAutoOpenDone && notices.length) {
     noticeAutoOpenDone = true;
-    noticeOpenIds.add(notices[0].id);
+    const important = notices.filter((n) => n.pinned || n.tag === "중요");
+    (important.length ? important : [notices[0]]).forEach((n) => noticeOpenIds.add(n.id));
   }
   const alive = {};
   notices.forEach((n) => { alive[n.id] = true; });
