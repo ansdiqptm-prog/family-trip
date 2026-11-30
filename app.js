@@ -761,6 +761,12 @@ function noticeAccountBox(n) {
         </div>`;
 }
 
+/* 공지 본문 렌더 — '3월 5일 이전'은 회비 탭과 같은 다홍색으로 강조 */
+const HOT_DATE_RE = /3월 5일 이전/g;
+function noticeBodyHtml(body) {
+  return esc(body || "").replace(HOT_DATE_RE, '<span class="date-hot">3월 5일 이전</span>');
+}
+
 function renderNotices() {
   const root = $("#view-notices");
   if (isEditing(root)) return;
@@ -794,7 +800,7 @@ function renderNotices() {
           </div>
           <span class="notice-chevron" aria-hidden="true">▾</span>
         </summary>
-        <div class="notice-body">${esc(n.body || "")}</div>${noticeAccountBox(n)}
+        <div class="notice-body">${noticeBodyHtml(n.body)}</div>${noticeAccountBox(n)}
         ${isAdmin() ? `<div class="notice-actions">
           <button class="btn-mini" type="button" data-notice-del="${esc(n.id)}">삭제</button>
         </div>` : ""}

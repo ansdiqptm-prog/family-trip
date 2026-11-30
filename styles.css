@@ -477,6 +477,8 @@ img { max-width: 100%; display: block; }
 }
 .rule-flow b { color: var(--accent-dark); font-weight: 800; }
 .rule-flow .nowrap { white-space: nowrap; }
+/* '3월 5일 이전' — 회비 탭·공지 본문 공통 다홍색 강조 */
+.rule-flow .date-hot, .notice-body .date-hot { color: #e64a19; font-weight: 800; }
 .rule-sub { margin-top: 8px; color: var(--ink-2); font-size: 12.5px; }
 
 /* 모임통장 계좌 안내 + 복사 */
