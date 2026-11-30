@@ -767,14 +767,61 @@ function noticeBodyHtml(body) {
   return esc(body || "").replace(HOT_DATE_RE, '<span class="date-hot">3월 5일 이전</span>');
 }
 
+/* ── 참여자 자동 반영 ─────────────────────────────────────
+   공지에 박아 둔 참여자 문구 대신, 지금 teams 상태로 매번 다시 계산해 그린다.
+   어느 기기에서 확정·미정·불참을 바꾸든 모든 기기의 공지가 같은 내용이 된다. */
+const NOTICE_DATE_ID = "n_date";    // 여행 날짜 확정 공지 — '• 참여:' 줄
+const NOTICE_TEAMS_ID = "n_teams";  // 참여팀 현황 공지 — 제목·본문
+const NOTICE_TEAMS_GUIDE = "[참여자] 화면에서 팀별 확정·미정·불참 상태와 인원(성인·아이), 메모를 바로 바꿀 수 있습니다.";
+
+function participation() {
+  return {
+    confirmed: teamsByStatus("confirmed").map((t) => t.name),
+    pending: teamsByStatus("pending").map((t) => t.name),
+    declined: teamsByStatus("declined").map((t) => t.name)
+  };
+}
+
+/* '확정 8팀 · 미정 8팀' (+ 불참이 1팀 이상이면 ' · 불참 K팀') */
+function participationCountsText(p) {
+  let s = `확정 ${p.confirmed.length}팀 · 미정 ${p.pending.length}팀`;
+  if (p.declined.length) s += ` · 불참 ${p.declined.length}팀`;
+  return s;
+}
+
+function noticeTitleText(n) {
+  if (n.id === NOTICE_TEAMS_ID) return `참여팀 현황 — ${participationCountsText(participation())}`;
+  return n.title || "";
+}
+
+function noticeDisplayBody(n) {
+  const body = n.body || "";
+  if (n.id === NOTICE_DATE_ID) {
+    return body.replace(/^•\s*참여:.*$/m, `• 참여: ${participationCountsText(participation())}`);
+  }
+  if (n.id === NOTICE_TEAMS_ID) {
+    const p = participation();
+    const firstLine = (body.split("\n").find((l) => l.trim()) || "").trim();
+    const head = firstLine && firstLine.charAt(0) !== "•" ? firstLine : "참여팀 현황입니다.";
+    const lines = [
+      `• 확정 ${p.confirmed.length}팀: ${p.confirmed.join(" · ") || "없음"}`,
+      `• 미정 ${p.pending.length}팀: ${p.pending.join(" · ") || "없음"}`
+    ];
+    if (p.declined.length) lines.push(`• 불참 ${p.declined.length}팀: ${p.declined.join(" · ")}`);
+    return [head, "", ...lines, "", NOTICE_TEAMS_GUIDE].join("\n");
+  }
+  return body;
+}
+
 function renderNotices() {
   const root = $("#view-notices");
   if (isEditing(root)) return;
 
   const notices = noticeList();
   const list = $("#notice-list");
-  /* 내용이 그대로면 DOM을 다시 그리지 않는다 (펼침 상태·포커스·스크롤 유지) */
-  const key = (isAdmin() ? "A" : "U") + JSON.stringify(notices);
+  /* 내용이 그대로면 DOM을 다시 그리지 않는다 (펼침 상태·포커스·스크롤 유지)
+     팀 상태(확정·미정·불참)가 바뀌면 참여자 문구도 바뀌므로 키에 함께 넣는다 */
+  const key = (isAdmin() ? "A" : "U") + JSON.stringify(notices) + "|" + JSON.stringify(state.teams);
   if (key === noticeRenderKey) return;
   noticeRenderKey = key;
 
@@ -797,12 +844,12 @@ function renderNotices() {
             <p class="notice-date">${esc(n.date || fmtDate(n.ts))}${n.pinned ? ' · <b>고정</b>' : ""}</p>
             <p class="notice-title">
               <span class="badge ${n.tag === "중요" ? "badge-accent" : "badge-blue"}">${esc(n.tag || "공지")}</span>
-              ${esc(n.title)}
+              ${esc(noticeTitleText(n))}
             </p>
           </div>
           <span class="notice-chevron" aria-hidden="true">▾</span>
         </summary>
-        <div class="notice-body">${noticeBodyHtml(n.body)}</div>${noticeAccountBox(n)}
+        <div class="notice-body">${noticeBodyHtml(noticeDisplayBody(n))}</div>${noticeAccountBox(n)}
         ${isAdmin() ? `<div class="notice-actions">
           <button class="btn-mini" type="button" data-notice-del="${esc(n.id)}">삭제</button>
         </div>` : ""}
