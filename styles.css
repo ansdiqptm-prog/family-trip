@@ -437,6 +437,16 @@ img { max-width: 100%; display: block; }
 .rule-main em { color: var(--accent-dark); font-style: normal; }
 .rule-sub { margin-top: 3px; color: var(--ink-2); font-size: 12.5px; }
 
+/* 납부 일정 */
+.rule-schedule {
+  margin-top: 11px; padding: 10px 12px;
+  border: 1px solid #cfe4d8; border-radius: var(--radius-sm);
+  background: #f7fcf9;
+}
+.rule-schedule-title { color: var(--accent-dark); font-size: 11.5px; font-weight: 800; letter-spacing: -.01em; }
+.rule-schedule p:not(.rule-schedule-title) { margin-top: 4px; color: var(--ink); font-size: 12.5px; line-height: 1.55; }
+.rule-schedule b { color: var(--accent-dark); font-weight: 800; }
+
 /* 모임통장 계좌 안내 + 복사 */
 .rule-account {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
