@@ -745,7 +745,7 @@ function renderHome() {
    ───────────────────────────────────────────────────────── */
 /* 사용자가 직접 펼친 공지는 기억해 둔다 — 10초 폴링·재렌더 뒤에도 접히지 않게 */
 const noticeOpenIds = new Set();
-let noticeOpenInit = false;
+let noticeAutoOpenDone = false;
 let noticeRenderKey = null;
 
 function renderNotices() {
@@ -759,10 +759,10 @@ function renderNotices() {
   if (key === noticeRenderKey) return;
   noticeRenderKey = key;
 
-  /* 처음 한 번만 맨 위 공지를 펼쳐 둔다 (이후엔 사용자가 접으면 접힌 채로) */
-  if (!noticeOpenInit) {
-    noticeOpenInit = true;
-    if (notices.length) noticeOpenIds.add(notices[0].id);
+  /* 공지가 처음 들어온 뒤 한 번만 맨 위 공지를 펼쳐 둔다 (이후엔 사용자가 접으면 접힌 채로) */
+  if (!noticeAutoOpenDone && notices.length) {
+    noticeAutoOpenDone = true;
+    noticeOpenIds.add(notices[0].id);
   }
   const alive = {};
   notices.forEach((n) => { alive[n.id] = true; });
