@@ -1049,6 +1049,7 @@ function renderVote() {
                 </li>`;
             }).join("") : `<li><p class="empty">아직 후보가 없습니다. 아래에서 첫 후보를 추가해 주세요.</p></li>`}
           </ul>
+          ${poll.id === "unmarried_fee" ? `<p class="poll-note">* 학생은 제외</p>` : ""}
           ${pollHasComments(poll) ? pollCommentSection(poll) : `
           <form class="inline-form" data-option-form="${esc(poll.id)}">
             <input class="input input-sm" type="text" maxlength="40" placeholder="새 후보 (예: 양평 펜션)" data-option-label required>
