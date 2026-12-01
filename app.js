@@ -703,8 +703,8 @@ function renderHome() {
 
   $("#hero-chips").innerHTML = `
     <span class="chip">🗓️ ${esc(TOUR.dateShort)} 확정</span>
-    <span class="chip">📍 장소 ${esc(TOUR.placeText)} · 투표 중</span>
-    <span class="chip">👥 참여 ${confirmed} · 미정 ${pending}${declined ? ` · 불참 ${declined}` : ""}</span>
+    <a class="chip chip-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭의 여행 장소 후보 투표로 이동">📍 장소 ${esc(TOUR.placeText)} · 투표 중</a>
+    <a class="chip chip-link" href="#members" data-nav="members" aria-label="참여자 탭으로 이동">👥 참여 ${confirmed} · 미정 ${pending}${declined ? ` · 불참 ${declined}` : ""}</a>
   `;
 
   $("#home-facts").innerHTML = `
@@ -1375,6 +1375,30 @@ function currentHashView() {
   return (location.hash || "#home").replace("#", "") || "home";
 }
 
+/* 홈 뱃지 → 투표 탭의 특정 투표 섹션으로 바로 이동
+   (찾는 투표가 없으면 두 번째 투표 섹션으로 내려간다) */
+function scrollToPollSection(pollId, tries) {
+  const n = typeof tries === "number" ? tries : 0;
+  const wrap = $("#poll-wrap");
+  let el = pollId && wrap ? wrap.querySelector('.poll[data-poll="' + pollId + '"]') : null;
+  if (!el && wrap) {
+    const list = wrap.querySelectorAll(".poll");
+    el = list[1] || list[0] || null;
+  }
+  if (!el) {
+    if (n < 12) setTimeout(() => scrollToPollSection(pollId, n + 1), 80);
+    return;
+  }
+  const bar = document.querySelector(".topbar");
+  const gap = (bar ? bar.offsetHeight : 0) + 10;
+  const top = el.getBoundingClientRect().top + window.scrollY - gap;
+  window.scrollTo({ top: top < 0 ? 0 : top, behavior: "smooth" });
+  el.classList.remove("is-landed");
+  void el.offsetWidth;
+  el.classList.add("is-landed");
+  setTimeout(() => el.classList.remove("is-landed"), 1600);
+}
+
 /* ─────────────────────────────────────────────────────────
    ⑰ 이벤트
    ───────────────────────────────────────────────────────── */
@@ -1407,6 +1431,10 @@ function bindEvents() {
       const name = nav.dataset.nav;
       if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
       route(name);
+      if (nav.dataset.navPoll) {
+        // route()가 맨 위로 올린 뒤, 목표 섹션으로 다시 내려 준다
+        requestAnimationFrame(() => scrollToPollSection(nav.dataset.navPoll));
+      }
       return;
     }
 

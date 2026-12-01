@@ -230,6 +230,21 @@ img { max-width: 100%; display: block; }
   font-size: 12px; font-weight: 700;
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
 }
+/* 누를 수 있는 뱃지 2종 — 같은 유리 톤 그대로, 호버·누름 피드백만 보탠다 */
+.chip-link {
+  display: inline-flex; align-items: center;
+  color: #fff; text-decoration: none; cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .1s ease;
+}
+.chip-link:hover { background: rgba(255, 255, 255, .26); border-color: rgba(255, 255, 255, .7); }
+.chip-link:active { transform: scale(.97); background: rgba(255, 255, 255, .32); }
+.chip-link:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255, 255, 255, .55); }
+/* 이동해 내려온 투표 섹션을 잠깐 표시 */
+.poll.is-landed { animation: pollLanded 1.4s ease-out; }
+@keyframes pollLanded {
+  0% { box-shadow: 0 0 0 0 rgba(47, 122, 86, .42); border-color: var(--accent); }
+  100% { box-shadow: 0 0 0 10px rgba(47, 122, 86, 0); }
+}
 .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .hero-actions .btn { min-height: 42px; }
 /* 히어로 CTA 버튼 2종 — 배경·테두리·글자색 동일 */
