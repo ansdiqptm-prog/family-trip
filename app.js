@@ -65,6 +65,7 @@ const TEAMS = [
   { id: "gibyung",  name: "기병이네", status: "confirmed" },
   { id: "aekyung",  name: "애경이네", status: "confirmed" },
   { id: "munhee",   name: "문희네",   status: "confirmed" },
+  { id: "esther",   name: "에스더네", status: "confirmed" },
   { id: "kyungmin", name: "경민이네", status: "confirmed" },
   { id: "esra",     name: "에스라네", status: "confirmed" },
   { id: "yabes",    name: "야베스네", status: "confirmed" },
@@ -73,7 +74,6 @@ const TEAMS = [
 
   { id: "sunwoo",   name: "선우네",   status: "pending" },
   { id: "bunseung", name: "분승이네", status: "pending" },
-  { id: "esther",   name: "에스더네", status: "pending" },
   { id: "boram",    name: "보람이네", status: "pending" },
   { id: "euncheol", name: "은철이네", status: "pending" },
   { id: "sewon",    name: "세원이",   status: "pending" },
