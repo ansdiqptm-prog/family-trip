@@ -1043,7 +1043,6 @@ function renderVote() {
               const voters = optionVoters(poll.id, o.id);
               const pct = totalVotes ? Math.round((voters.length / totalVotes) * 100) : 0;
               const isDevice = devOptionId === o.id;
-              const voterNames = voters.map((t) => teamName(t) || "?");
               return `
                 <li class="option">
                   <button type="button" class="option-btn${isDevice ? " is-device" : ""}" data-vote-poll="${esc(poll.id)}" data-vote-option="${esc(o.id)}" aria-haspopup="dialog">
@@ -1051,7 +1050,6 @@ function renderVote() {
                     <span class="option-main">
                       <span class="option-label">${esc(o.label)}${isDevice ? ' <span class="device-badge">내 기기</span>' : ""}</span>
                       ${o.note ? `<span class="option-note">${esc(o.note)}</span>` : ""}
-                      ${voterNames.length ? `<span class="option-voters"><span class="option-voters-icon" aria-hidden="true">🗳️</span>${voterNames.map((n) => `<span class="option-voter">${esc(n)}</span>`).join("")}</span>` : ""}
                     </span>
                     <span class="option-count">${voters.length}표</span>
                     <span class="option-caret" aria-hidden="true">›</span>
@@ -1191,7 +1189,8 @@ function renderSheet() {
         <p class="sheet-group-title"><span class="sg-ico" aria-hidden="true">${g.icon}</span>${g.label} <span class="sg-count">${teams.length}팀</span></p>
         <div class="chip-grid">
           ${teams.map((t) => {
-            const on = votes[t.id] === optionId;
+            // 익명 투표: 이 기기가 고른 팀의 표만 표시하고, 다른 팀이 어디에 투표했는지는 보여 주지 않는다.
+            const on = !!devTeam && devTeam === t.id && votes[t.id] === optionId;
             const locked = !!devTeam && devTeam !== t.id;
             const off = locked || pendingLock;
             const title = locked
