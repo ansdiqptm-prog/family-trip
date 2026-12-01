@@ -603,48 +603,9 @@ img { max-width: 100%; display: block; }
 .option-count { position: relative; margin-left: auto; color: var(--accent-dark); font-size: 13px; font-weight: 900; white-space: nowrap; }
 .option-caret { position: relative; flex: none; margin-left: 2px; color: #b3c3b4; font-size: 17px; line-height: 1; }
 .option-del { color: #b3c3b4; }
-.poll-note { margin-top: 10px; padding-left: 2px; color: var(--ink); font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; line-height: 1.45; }
 .inline-form { display: flex; gap: 6px; margin-top: 12px; }
 .inline-form .input { flex: 1; min-width: 0; }
 .inline-form .btn { flex: none; }
-
-/* ── 투표: 의견 남기기(미혼 참여자 회비) ──────────────── */
-.poll-comments { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
-.poll-comments-toggle {
-  display: flex; align-items: center; gap: 6px; width: 100%;
-  min-height: 40px; padding: 6px 10px;
-  border: 1px solid var(--line); border-radius: var(--radius-sm);
-  background: #fff; text-align: left; cursor: pointer;
-}
-.poll-comments-toggle:hover { border-color: var(--accent); background: var(--accent-soft); }
-.poll-comments-toggle:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 122, 86, .18); }
-.pct-title { font-size: 13px; font-weight: 800; letter-spacing: -.02em; }
-.poll-comments-toggle .poll-comments-count { background: var(--cream-2); color: var(--ink-2); }
-.pct-caret { margin-left: auto; color: #b3c3b4; font-size: 12px; transition: transform .15s ease; }
-.poll-comments.is-open .poll-comments-toggle { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
-.poll-comments.is-open .poll-comments-toggle .poll-comments-count { background: var(--accent); color: #fff; }
-.poll-comments.is-open .pct-caret { transform: rotate(180deg); color: var(--accent-dark); }
-.poll-comments-body { padding-top: 2px; }
-.poll-comments-head { display: flex; align-items: center; gap: 7px; }
-.poll-comments-title { font-size: 14px; letter-spacing: -.02em; }
-.poll-comments-count {
-  padding: 0 7px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent-dark);
-  font-size: 11px; font-weight: 800; line-height: 1.85;
-}
-.poll-comment-list { display: grid; margin-top: 6px; }
-.poll-comment { padding: 8px 0; border-bottom: 1px dashed var(--line); }
-.poll-comment:first-child { padding-top: 4px; }
-.poll-comment:last-child { border-bottom: 0; padding-bottom: 4px; }
-.poll-comment-head { display: flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: 11.5px; }
-.poll-comment-author { color: var(--ink-2); font-size: 12px; }
-.poll-comment-time { color: var(--ink-3); font-size: 11px; }
-.poll-comment-head .icon-btn { margin-left: auto; color: #b3c3b4; }
-.poll-comment-body { margin-top: 2px; color: #2c3a30; font-size: 13px; line-height: 1.65; word-break: break-word; }
-.poll-comment-empty { padding: 9px 0 3px; color: var(--ink-3); font-size: 12px; }
-.poll-comment-form { display: grid; gap: 9px; margin-top: 11px; }
-.poll-comment-form .textarea { min-height: 68px; }
-.poll-comment-form .form-actions { margin-top: 0; }
 
 /* ── 투표: '누가 투표하나요?' 시트 ─────────────────────── */
 body.sheet-open { overflow: hidden; }
