@@ -661,7 +661,6 @@ function renderHome() {
 
   const confirmed = teamsByStatus("confirmed").length;
   const pending = teamsByStatus("pending").length;
-  const declined = teamsByStatus("declined").length;
   const inSum = duesSum();
   const outSum = expenseSum();
   const polls = pollList();
@@ -674,7 +673,6 @@ function renderHome() {
   $("#hero-chips").innerHTML = `
     <span class="chip">🗓️ ${esc(TOUR.dateShort)} 확정</span>
     <a class="chip chip-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭의 여행 장소 후보 투표로 이동">📍 장소 ${esc(TOUR.placeText)} · 투표 중</a>
-    <a class="chip chip-link" href="#members" data-nav="members" aria-label="참여자 탭으로 이동">👥 참여 ${confirmed} · 미정 ${pending}${declined ? ` · 불참 ${declined}` : ""}</a>
   `;
 
   $("#home-facts").innerHTML = `
@@ -690,10 +688,11 @@ function renderHome() {
       <span class="fact-icon" aria-hidden="true">📍</span>
       <div><p class="fact-label">장소</p><p class="fact-value">${esc(TOUR.placeText)}</p><p class="fact-note">후보 ${placeOptions}곳 · 투표로 결정</p></div>
     </article>
-    <article class="fact">
+    <a class="fact fact-link" href="#dues" data-nav="dues" aria-label="회비 탭으로 이동 — 회비 안내와 납부 현황 보기">
       <span class="fact-icon" aria-hidden="true">💰</span>
       <div><p class="fact-label">회비</p><p class="fact-value">월 10만 원</p><p class="fact-note">${esc(TOUR.duesRule)}</p></div>
-    </article>
+      <span class="fact-go" aria-hidden="true">회비 안내 →</span>
+    </a>
   `;
 
   $("#home-stats").innerHTML = `

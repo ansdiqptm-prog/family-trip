@@ -275,6 +275,13 @@ img { max-width: 100%; display: block; }
 .fact-label { color: var(--ink-3); font-size: 11.5px; font-weight: 700; letter-spacing: .02em; }
 .fact-value { font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; }
 .fact-note { margin-top: 2px; color: var(--ink-2); font-size: 12.5px; }
+/* '여행 한눈에' 회비 카드 — 눌러서 회비 안내로 이동 */
+a.fact { color: inherit; text-decoration: none; }
+.fact-link { cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, transform .08s ease; }
+.fact-link:hover { border-color: var(--accent); }
+.fact-link:active { transform: scale(.99); }
+.fact-link:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(47, 122, 86, .35); }
+.fact-go { margin-left: auto; align-self: center; flex: none; color: var(--accent-dark); font-size: 11.5px; font-weight: 800; white-space: nowrap; }
 
 /* ── 홈: 현황 수치 ─────────────────────────────────────── */
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
