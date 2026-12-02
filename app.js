@@ -68,7 +68,7 @@ const TEAMS = [
   { id: "esra",     name: "에스라네", status: "confirmed" },
   { id: "yabes",    name: "야베스네", status: "confirmed" },
   { id: "sungyi",   name: "성이",     status: "confirmed" },
-  { id: "sumin",    name: "수민이",   status: "confirmed" },
+  { id: "sumin",    name: "수민+효진", status: "confirmed" },
 
   { id: "sunwoo",   name: "선우네",   status: "pending" },
   { id: "bunseung", name: "분승이네", status: "pending" },
@@ -76,8 +76,7 @@ const TEAMS = [
   { id: "euncheol", name: "은철이네", status: "pending" },
   { id: "sewon",    name: "세원이",   status: "pending" },
   { id: "hyun",     name: "현이네",   status: "pending" },
-  { id: "suhyun",   name: "수현이",   status: "pending" },
-  { id: "hyojin",   name: "효진이",   status: "pending" }
+  { id: "suhyun",   name: "수현이",   status: "pending" }
 ];
 
 const STATUS_LABEL = { confirmed: "참여", pending: "미정", declined: "불참" };
@@ -335,21 +334,16 @@ function teamStatus(id) {
 
 /* ── 팀별 월 회비 ───────────────────────────────────────
    이름이 '네'로 끝나면 기혼(월 10만 원), 안 붙으면 미혼(월 5만 원).
-   효진이는 학생이라 회비를 걷지 않는다(금액 대신 '학생 제외'). */
+   '수민+효진'처럼 '네'로 끝나지 않는 팀은 미혼 5만 원이다. */
 const DUES_MARRIED = 100000;
 const DUES_SINGLE = 50000;
-const STUDENT_TEAM_NAMES = ["효진이", "효진"];
 
 function teamLabel(teamOrId) {
   if (!teamOrId) return "";
   const name = typeof teamOrId === "string" ? teamName(teamOrId) : teamOrId.name;
   return String(name || "").trim();
 }
-function isStudentTeam(teamOrId) {
-  return STUDENT_TEAM_NAMES.indexOf(teamLabel(teamOrId)) !== -1;
-}
 function teamMonthlyDues(teamOrId) {
-  if (isStudentTeam(teamOrId)) return 0;
   return teamLabel(teamOrId).slice(-1) === "네" ? DUES_MARRIED : DUES_SINGLE;
 }
 function teamsByStatus(status) {
@@ -629,7 +623,6 @@ function optionVoters(pollId, optionId) {
 function duesSum() {
   let total = 0;
   Object.keys(state.dues).forEach((teamId) => {
-    if (isStudentTeam(teamId)) return; // 학생은 회비 대상이 아니므로 합계에서 뺀다
     const months = state.dues[teamId] || {};
     Object.keys(months).forEach((m) => { total += Number(months[m]) || 0; });
   });
@@ -646,7 +639,6 @@ function expenseSum() {
 }
 function postedTeamsCount(month) {
   return teamsByStatus("confirmed").filter((t) => {
-    if (isStudentTeam(t)) return false;
     const months = state.dues[t.id] || {};
     return Number(months[month]) > 0;
   }).length;
@@ -977,7 +969,7 @@ function renderDues() {
   `).join("");
 
   const m = ui.duesMonth;
-  const duesTeams = confirmed.filter((t) => !isStudentTeam(t));
+  const duesTeams = confirmed;
   const paid = postedTeamsCount(m);
   $("#deposit-counter").textContent = `${paid} / ${duesTeams.length}팀`;
   $("#deposit-list").innerHTML = confirmed.length
@@ -985,15 +977,6 @@ function renderDues() {
       const months = state.dues[t.id] || {};
       const amount = Number(months[m]) || 0;
       const mark = amount > 0 ? "✓" : "○";
-      if (isStudentTeam(t)) {
-        return `
-        <li>
-          <div class="deposit-item is-student">
-            <span class="deposit-mark" aria-hidden="true">–</span>
-            <span class="deposit-text"><strong>${esc(t.name)}</strong><small>${esc(monthLabel(m))} · 학생 제외</small></span>
-          </div>
-        </li>`;
-      }
       return `
         <li>
           <label class="deposit-item${isAdmin() ? "" : " is-readonly"}">
@@ -1520,7 +1503,6 @@ function bindEvents() {
       if (!isAdmin()) return;
       const teamId = t.dataset.duesTeam;
       const month = t.dataset.duesMonth;
-      if (isStudentTeam(teamId)) { renderDues(); return; }
       if (t.checked) write(`/dues/${teamId}/${month}`, teamMonthlyDues(teamId), `${teamName(teamId)} ${monthLabel(month)} 입금 처리 (${won(teamMonthlyDues(teamId))})`);
       else remove(`/dues/${teamId}/${month}`, `${teamName(teamId)} ${monthLabel(month)} 입금 취소`);
       return;

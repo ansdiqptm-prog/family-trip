@@ -33,13 +33,14 @@ def url(path):
 
 TEAMS = [
     ("gibyung", "기병이네", "confirmed"), ("aekyung", "애경이네", "confirmed"),
-    ("munhee", "문희네", "confirmed"), ("kyungmin", "경민이네", "confirmed"),
-    ("esra", "에스라네", "confirmed"), ("yabes", "야베스네", "confirmed"),
-    ("sungyi", "성이", "confirmed"), ("sumin", "수민이", "confirmed"),
-    ("boram", "보람이네", "pending"), ("esther", "에스더네", "pending"),
-    ("hyun", "현이네", "pending"), ("sunwoo", "선우네", "pending"),
-    ("bunseung", "분승이네", "pending"), ("sewon", "세원이", "pending"),
-    ("hyojin", "효진이", "pending"), ("suhyun", "수현이", "pending"),
+    ("munhee", "문희네", "confirmed"), ("esther", "에스더네", "confirmed"),
+    ("kyungmin", "경민이네", "confirmed"), ("esra", "에스라네", "confirmed"),
+    ("yabes", "야베스네", "confirmed"), ("sungyi", "성이", "confirmed"),
+    ("sumin", "수민+효진", "confirmed"),
+    ("sunwoo", "선우네", "pending"), ("bunseung", "분승이네", "pending"),
+    ("boram", "보람이네", "pending"), ("euncheol", "은철이네", "pending"),
+    ("sewon", "세원이", "pending"), ("hyun", "현이네", "pending"),
+    ("suhyun", "수현이", "pending"),
 ]
 
 now = int(time.time() * 1000)
@@ -59,10 +60,10 @@ data = {
             "tag": "중요", "pinned": True, "date": "2026-11-29", "ts": now,
         },
         "n_teams": {
-            "title": "참여팀 현황 — 참여 8팀 · 미정 8팀",
+            "title": "참여팀 현황 — 참여 9팀 · 미정 7팀",
             "body": ("참여팀 현황입니다.\n\n"
-                     "• 참여 8팀: 기병이네 · 애경이네 · 문희네 · 경민이네 · 에스라네 · 야베스네 · 성이 · 수민이\n"
-                     "• 미정 8팀: 보람이네 · 에스더네 · 현이네 · 선우네 · 분승이네 · 세원이 · 효진이 · 수현이\n\n"
+                     "• 참여 9팀: 기병이네 · 애경이네 · 문희네 · 에스더네 · 경민이네 · 에스라네 · 야베스네 · 성이 · 수민+효진\n"
+                     "• 미정 7팀: 선우네 · 분승이네 · 보람이네 · 은철이네 · 세원이 · 현이네 · 수현이\n\n"
                      "[참여자] 화면에서 팀별 참여·미정·불참 상태와 인원(성인·아이), 메모를 바로 바꿀 수 있습니다."),
             "tag": "안내", "pinned": False, "date": "2026-11-29", "ts": now - DAY,
         },
