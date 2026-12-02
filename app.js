@@ -56,7 +56,7 @@ const TOUR = {
   monthlyDues: 100000,
   duesStart: "2026-12",
   duesMonths: ["2026-12", "2027-01", "2027-02", "2027-03"],
-  duesRule: "2026년 12월부터 · 참여 팀 매달 납부"
+  duesRule: "2026년 12월부터 2027년 3월까지"
 };
 
 const TEAMS = [
@@ -713,7 +713,7 @@ function renderHome() {
     </article>
     <a class="fact fact-link" href="#dues" data-nav="dues" aria-label="회비 탭으로 이동 — 회비 안내와 납부 현황 보기">
       <span class="fact-icon" aria-hidden="true">💰</span>
-      <div><p class="fact-label">회비</p><p class="fact-value">기혼 10만 원 · 미혼 5만 원</p><p class="fact-note">${esc(TOUR.duesRule)}</p></div>
+      <div><p class="fact-label">회비</p><p class="fact-value">기혼 월 10만원 / 미혼 월 5만원</p><p class="fact-note">${esc(TOUR.duesRule)}</p></div>
       <span class="fact-go" aria-hidden="true">회비 안내 →</span>
     </a>
   `;
