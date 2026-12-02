@@ -56,7 +56,7 @@ const TOUR = {
   monthlyDues: 100000,
   duesStart: "2026-12",
   duesMonths: ["2026-12", "2027-01", "2027-02", "2027-03"],
-  duesRule: "2026년 12월부터 매월 10만 원씩"
+  duesRule: "2026년 12월부터 · 참여 팀 매달 납부"
 };
 
 const TEAMS = [
@@ -331,6 +331,26 @@ function teamStatus(id) {
   const row = state.teams[id];
   const base = teamMeta(id);
   return (row && row.status) || (base && base.status) || "pending";
+}
+
+/* ── 팀별 월 회비 ───────────────────────────────────────
+   이름이 '네'로 끝나면 기혼(월 10만 원), 안 붙으면 미혼(월 5만 원).
+   효진이는 학생이라 회비를 걷지 않는다(금액 대신 '학생 제외'). */
+const DUES_MARRIED = 100000;
+const DUES_SINGLE = 50000;
+const STUDENT_TEAM_NAMES = ["효진이", "효진"];
+
+function teamLabel(teamOrId) {
+  if (!teamOrId) return "";
+  const name = typeof teamOrId === "string" ? teamName(teamOrId) : teamOrId.name;
+  return String(name || "").trim();
+}
+function isStudentTeam(teamOrId) {
+  return STUDENT_TEAM_NAMES.indexOf(teamLabel(teamOrId)) !== -1;
+}
+function teamMonthlyDues(teamOrId) {
+  if (isStudentTeam(teamOrId)) return 0;
+  return teamLabel(teamOrId).slice(-1) === "네" ? DUES_MARRIED : DUES_SINGLE;
 }
 function teamsByStatus(status) {
   return TEAMS.filter((t) => teamStatus(t.id) === status);
@@ -609,6 +629,7 @@ function optionVoters(pollId, optionId) {
 function duesSum() {
   let total = 0;
   Object.keys(state.dues).forEach((teamId) => {
+    if (isStudentTeam(teamId)) return; // 학생은 회비 대상이 아니므로 합계에서 뺀다
     const months = state.dues[teamId] || {};
     Object.keys(months).forEach((m) => { total += Number(months[m]) || 0; });
   });
@@ -625,6 +646,7 @@ function expenseSum() {
 }
 function postedTeamsCount(month) {
   return teamsByStatus("confirmed").filter((t) => {
+    if (isStudentTeam(t)) return false;
     const months = state.dues[t.id] || {};
     return Number(months[month]) > 0;
   }).length;
@@ -691,7 +713,7 @@ function renderHome() {
     </article>
     <a class="fact fact-link" href="#dues" data-nav="dues" aria-label="회비 탭으로 이동 — 회비 안내와 납부 현황 보기">
       <span class="fact-icon" aria-hidden="true">💰</span>
-      <div><p class="fact-label">회비</p><p class="fact-value">월 10만 원</p><p class="fact-note">${esc(TOUR.duesRule)}</p></div>
+      <div><p class="fact-label">회비</p><p class="fact-value">기혼 10만 원 · 미혼 5만 원</p><p class="fact-note">${esc(TOUR.duesRule)}</p></div>
       <span class="fact-go" aria-hidden="true">회비 안내 →</span>
     </a>
   `;
@@ -956,20 +978,30 @@ function renderDues() {
   `).join("");
 
   const m = ui.duesMonth;
+  const duesTeams = confirmed.filter((t) => !isStudentTeam(t));
   const paid = postedTeamsCount(m);
-  $("#deposit-counter").textContent = `${paid} / ${confirmed.length}팀`;
+  $("#deposit-counter").textContent = `${paid} / ${duesTeams.length}팀`;
   $("#deposit-list").innerHTML = confirmed.length
     ? confirmed.map((t) => {
       const months = state.dues[t.id] || {};
       const amount = Number(months[m]) || 0;
       const mark = amount > 0 ? "✓" : "○";
+      if (isStudentTeam(t)) {
+        return `
+        <li>
+          <div class="deposit-item is-student">
+            <span class="deposit-mark" aria-hidden="true">–</span>
+            <span class="deposit-text"><strong>${esc(t.name)}</strong><small>${esc(monthLabel(m))} · 학생 제외</small></span>
+          </div>
+        </li>`;
+      }
       return `
         <li>
           <label class="deposit-item${isAdmin() ? "" : " is-readonly"}">
             ${isAdmin()
               ? `<input type="checkbox" data-dues-team="${t.id}" data-dues-month="${m}" ${amount > 0 ? "checked" : ""}>`
               : `<span class="deposit-mark${amount > 0 ? " is-paid" : ""}" aria-hidden="true">${mark}</span>`}
-            <span class="deposit-text"><strong>${esc(t.name)}</strong><small>${esc(monthLabel(m))} · ${won(TOUR.monthlyDues)}</small></span>
+            <span class="deposit-text"><strong>${esc(t.name)}</strong><small>${esc(monthLabel(m))} · ${won(teamMonthlyDues(t))}</small></span>
             <span class="badge ${amount > 0 ? "badge-blue" : "badge-gray"}">${amount > 0 ? "입금" : "미입금"}</span>
           </label>
         </li>`;
@@ -1489,7 +1521,8 @@ function bindEvents() {
       if (!isAdmin()) return;
       const teamId = t.dataset.duesTeam;
       const month = t.dataset.duesMonth;
-      if (t.checked) write(`/dues/${teamId}/${month}`, TOUR.monthlyDues, `${teamName(teamId)} ${monthLabel(month)} 입금 처리`);
+      if (isStudentTeam(teamId)) { renderDues(); return; }
+      if (t.checked) write(`/dues/${teamId}/${month}`, teamMonthlyDues(teamId), `${teamName(teamId)} ${monthLabel(month)} 입금 처리 (${won(teamMonthlyDues(teamId))})`);
       else remove(`/dues/${teamId}/${month}`, `${teamName(teamId)} ${monthLabel(month)} 입금 취소`);
       return;
     }
