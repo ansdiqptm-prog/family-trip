@@ -316,7 +316,8 @@ const ui = {
   author: store.get(CONFIG.authorKey, ""),
   sheet: null,       // { pollId, optionId }
   sheetReturn: null, // 시트를 닫을 때 초점을 돌려줄 요소
-  memoOpen: {}       // 참여자 메모 편집을 펼친 팀
+  memoOpen: {},      // 참여자 메모 편집을 펼친 팀
+  declinedOpen: false // 참여자 탭 '불참' 목록 펼침 여부 — 기본은 접힘
 };
 
 function teamMeta(id) {
@@ -922,6 +923,15 @@ function renderMembers() {
   }
   $("#declined-group").hidden = declined.length === 0;
   $("#team-grid-declined").innerHTML = declined.length ? memberList(declined) : "";
+  syncDeclinedGroup();
+}
+
+/* '불참' 목록 접기/펼치기 — 상태를 화면(aria-expanded·hidden)과 맞춘다 */
+function syncDeclinedGroup() {
+  const toggle = $("#declined-toggle");
+  const grid = $("#team-grid-declined");
+  if (toggle) toggle.setAttribute("aria-expanded", ui.declinedOpen ? "true" : "false");
+  if (grid) grid.hidden = !ui.declinedOpen;
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -1319,6 +1329,14 @@ function bindEvents() {
         else noticeOpenIds.delete(noticeId);
         return;
       }
+    }
+
+    /* 참여자 탭 — 불참 목록은 기본으로 접혀 있고, 제목을 누를 때만 펼친다 */
+    const declinedToggle = e.target.closest("[data-declined-toggle]");
+    if (declinedToggle) {
+      ui.declinedOpen = !ui.declinedOpen;
+      syncDeclinedGroup();
+      return;
     }
 
     const nav = e.target.closest("[data-nav]");

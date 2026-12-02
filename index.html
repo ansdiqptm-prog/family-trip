@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2f7a56">
   <meta name="description" content="2027년 3월 6일~7일 우리 가족·친척 봄 여행 준비 페이지 — 공지, 참여자, 회비, 투표, 게시판">
   <title>BIG Family · 2027 봄</title>
-  <link rel="stylesheet" href="styles.css?v=20261202z33">
+  <link rel="stylesheet" href="styles.css?v=20261202z34">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏖️</text></svg>">
 </head>
 <body>
@@ -147,9 +147,11 @@
 
           <section class="team-group" id="declined-group" hidden>
             <div class="group-head">
-              <h2 class="group-title">🙏 불참 <span class="counter" id="declined-count">0팀</span></h2>
+              <h2 class="group-title">
+                <button class="group-toggle" type="button" id="declined-toggle" data-declined-toggle aria-expanded="false" aria-controls="team-grid-declined"><span>🙏 불참 <span class="counter" id="declined-count">0팀</span></span><span class="group-caret" aria-hidden="true">▾</span></button>
+              </h2>
             </div>
-            <div class="team-grid" id="team-grid-declined"><!-- JS --></div>
+            <div class="team-grid" id="team-grid-declined" hidden><!-- JS --></div>
           </section>
 
           <p class="foot-note">인원(성인·아이)과 메모는 저장 버튼 없이 입력을 마치면 바로 저장됩니다.</p>
@@ -363,6 +365,6 @@
 
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script src="app.js?v=20261202z33"></script>
+  <script src="app.js?v=20261202z34"></script>
 </body>
 </html>
