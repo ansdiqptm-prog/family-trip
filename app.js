@@ -37,7 +37,7 @@ const CONFIG = {
     }
   },
   teamKey: "familyTrip2027.team.v2",
-  // 이 기기가 투표별로 고른 팀 (pollId → teamId) — 기기당 1표 잠금용
+  // 이 기기가 투표별로 고른 팀 (pollId → teamId) — 한 기기는 한 팀으로만(복수 항목 가능)
   deviceVoteKey: "familyTrip2027.deviceVotes.v1",
   authorKey: "familyTrip2027.author.v2"
 };
@@ -143,7 +143,7 @@ const store = {
   remove(key) { try { localStorage.removeItem(key); } catch (e) {} }
 };
 
-/* 이 기기 1표 잠금 — localStorage(familyTrip2027.deviceVotes.v1) */
+/* 이 기기가 쓴 팀 기억 — localStorage(familyTrip2027.deviceVotes.v1) */
 function deviceVoteMap() {
   const v = store.get(CONFIG.deviceVoteKey, {});
   return v && typeof v === "object" ? v : {};
@@ -157,12 +157,12 @@ function setDeviceVoteTeam(pollId, teamId) {
   if (teamId) map[pollId] = teamId; else delete map[pollId];
   store.set(CONFIG.deviceVoteKey, map);
 }
-// 서버에 실제로 남아 있는 이 기기의 표만 잠금으로 인정한다
-// (다른 사람이 그 표를 지웠거나 후보가 삭제됐으면 잠금을 풀어 다시 고를 수 있게)
+// 서버에 실제로 남아 있는 이 기기의 표만 기억으로 인정한다
+// (다른 사람이 그 표를 다 지웠거나 후보가 삭제됐으면 다시 팀을 고를 수 있게)
 function liveDeviceTeam(pollId) {
   const t = deviceVoteTeam(pollId);
   if (!t) return "";
-  if (pollVotes(pollId)[t]) return t;
+  if (teamVoteOptions(pollId, t).length) return t;
   setDeviceVoteTeam(pollId, "");
   return "";
 }
@@ -619,9 +619,41 @@ function pollVotes(pollId) {
   const v = state.votes[pollId];
   return v && typeof v === "object" ? v : {};
 }
+/* 한 팀의 표 — 새 형식(votes/{pollId}/{teamId}/{optionId} = true, 복수 투표)과
+   예전 형식(votes/{pollId}/{teamId} = "optionId", 1표)을 함께 읽는다. */
+function teamVoteOptions(pollId, teamId) {
+  const raw = pollVotes(pollId)[teamId];
+  if (!raw) return [];
+  if (typeof raw === "string") return [raw];
+  if (typeof raw === "object") return Object.keys(raw).filter((k) => raw[k]);
+  return [];
+}
+function hasTeamVote(pollId, teamId, optionId) {
+  return teamVoteOptions(pollId, teamId).indexOf(optionId) !== -1;
+}
+function teamVoteCount(pollId, teamId) {
+  return teamVoteOptions(pollId, teamId).length;
+}
+/* 표가 하나라도 있는 팀 수 */
+function votingTeamIds(pollId) {
+  const votes = pollVotes(pollId);
+  return Object.keys(votes).filter((tid) => teamVoteOptions(pollId, tid).length);
+}
 function optionVoters(pollId, optionId) {
   const votes = pollVotes(pollId);
-  return Object.keys(votes).filter((tid) => votes[tid] === optionId);
+  return Object.keys(votes).filter((tid) => hasTeamVote(pollId, tid, optionId));
+}
+/* 이 팀의 표를 통째로 다시 쓴다 — 예전 문자열 1표도 이때 항목별 복수 표 형식으로 바뀐다 */
+function teamVotePayload(pollId, teamId, addOptionId) {
+  const out = {};
+  teamVoteOptions(pollId, teamId).forEach((id) => { out[id] = true; });
+  if (addOptionId) out[addOptionId] = true;
+  return out;
+}
+/* 이미 투표한 항목이면 그 항목만 취소할 경로 (예전 1표 형식이면 팀 노드 전체를 지운다) */
+function teamVoteRemovePath(pollId, teamId, optionId) {
+  const legacy = typeof pollVotes(pollId)[teamId] === "string";
+  return legacy ? `/votes/${pollId}/${teamId}` : `/votes/${pollId}/${teamId}/${optionId}`;
 }
 
 function duesSum() {
@@ -1020,10 +1052,10 @@ function renderVote() {
   $("#poll-wrap").innerHTML = polls.length
     ? polls.map((poll) => {
       const options = pollOptions(poll);
-      const votes = pollVotes(poll.id);
-      const totalVotes = Object.keys(votes).length;
+      const totalVotes = votingTeamIds(poll.id).length;
       const devTeam = liveDeviceTeam(poll.id);
-      const devOptionId = devTeam ? votes[devTeam] : "";
+      const myCount = devTeam ? teamVoteCount(poll.id, devTeam) : 0;
+      const myName = devTeam ? (teamName(devTeam) || "내 기기") : "";
       return `
         <section class="panel poll" data-poll="${esc(poll.id)}">
           <div class="poll-head">
@@ -1034,19 +1066,21 @@ function renderVote() {
             <span class="badge badge-blue">${totalVotes}팀 참여</span>
           </div>
           <p class="poll-meta">마감 ${esc(poll.deadline || "추후 공지")}</p>
-          <p class="poll-lock">🔒 한 기기당 1표만 투표할 수 있어요 (변경·취소 가능)</p>
+          <p class="poll-lock">${devTeam && myCount
+            ? `☑️ ${esc(myName)} — ${myCount}개 항목에 투표했어요 · 항목을 더 눌러 함께 담고, 다시 누르면 그 항목의 표만 취소`
+            : "☑️ 여러 항목에 함께 투표할 수 있어요 · 같은 항목을 다시 누르면 그 표만 취소돼요"}</p>
           <ul class="option-list">
             ${options.length ? options.map((o) => {
               const voters = optionVoters(poll.id, o.id);
               const pct = totalVotes ? Math.round((voters.length / totalVotes) * 100) : 0;
-              const isDevice = devOptionId === o.id;
+              const isDevice = !!devTeam && hasTeamVote(poll.id, devTeam, o.id);
               return `
                 <li class="option">
                   <div class="option-card${isDevice ? " is-device" : ""}">
                     <span class="option-bar" style="width:${pct}%"></span>
                     <button type="button" class="option-btn" data-vote-poll="${esc(poll.id)}" data-vote-option="${esc(o.id)}" aria-haspopup="dialog">
                       <span class="option-main">
-                        <span class="option-label">${esc(o.label)}${isDevice ? ' <span class="device-badge">내 기기</span>' : ""}</span>
+                        <span class="option-label">${esc(o.label)}${isDevice ? ' <span class="device-badge">✓ 내 기기</span>' : ""}</span>
                         ${o.note ? `<span class="option-note">${esc(o.note)}</span>` : ""}
                       </span>
                       <span class="option-count">${voters.length}표</span>
@@ -1115,9 +1149,9 @@ function renderSheet() {
 
   $("#sheet-sub").textContent = `${poll.title} · ${opt.label}`;
 
-  const votes = pollVotes(pollId);
   const devTeam = liveDeviceTeam(pollId);
   const devName = devTeam ? (teamName(devTeam) || "이 기기") : "";
+  const devCount = devTeam ? teamVoteCount(pollId, devTeam) : 0;
   const groups = [
     { status: "confirmed", icon: "✅", label: "참여" },
     { status: "pending", icon: "⏳", label: "미정" },
@@ -1125,7 +1159,7 @@ function renderSheet() {
   ];
 
   body.innerHTML = (devTeam
-    ? `<p class="sheet-lock-note">📱 이 기기에서는 이미 <b>${esc(devName)}</b> 팀으로 투표했어요. 다른 팀으로는 바꿀 수 없고, 항목을 누르면 표가 그 항목으로 옮겨져요.</p>`
+    ? `<p class="sheet-lock-note">📱 이 기기에서는 이미 <b>${esc(devName)}</b> 팀으로 투표했어요${devCount ? ` (${devCount}개 항목)` : ""}. 다른 팀으로는 바꿀 수 없고, 이 항목을 누르면 함께 담기고 이미 담은 항목은 그 표만 취소돼요.</p>`
     : "") + (!isAdmin() ? `<p class="sheet-lock-note">⏳ <b>미정</b> 팀은 관리자 모드에서만 선택할 수 있어요.</p>` : "") + groups.map((g) => {
     const teams = teamsByStatus(g.status);
     if (!teams.length) return "";
@@ -1136,7 +1170,9 @@ function renderSheet() {
         <div class="chip-grid">
           ${teams.map((t) => {
             // 익명 투표: 이 기기가 고른 팀의 표만 표시하고, 다른 팀이 어디에 투표했는지는 보여 주지 않는다.
-            const on = !!devTeam && devTeam === t.id && votes[t.id] === optionId;
+            const on = !!devTeam && devTeam === t.id && hasTeamVote(pollId, t.id, optionId);
+            const mine = !!devTeam && devTeam === t.id;
+            const mineOther = mine && !on ? teamVoteCount(pollId, t.id) : 0;
             const locked = !!devTeam && devTeam !== t.id;
             const off = locked || pendingLock;
             const title = locked
@@ -1144,7 +1180,7 @@ function renderSheet() {
               : (off ? "미정 팀은 관리자 모드에서만 선택할 수 있어요" : "");
             return `<button type="button" class="sheet-chip ${on ? "is-on" : ""}${off ? " is-locked" : ""}" data-sheet-poll="${esc(pollId)}" data-sheet-option="${esc(optionId)}" data-sheet-team="${esc(t.id)}" aria-pressed="${on}"${off ? " disabled aria-disabled=\"true\" title=\"" + title + "\"" : ""}>
               <span class="chip-name">${esc(t.name)}</span>
-              ${on ? `<span class="chip-mark">선택됨</span>` : (locked ? `<span class="chip-lock">잠금</span>` : (pendingLock ? `<span class="chip-lock">미정 잠금</span>` : ""))}
+              ${on ? `<span class="chip-mark">선택됨</span>` : (mineOther ? `<span class="chip-mark">다른 항목 ${mineOther}개</span>` : (locked ? `<span class="chip-lock">잠금</span>` : (pendingLock ? `<span class="chip-lock">미정 잠금</span>` : "")))}
             </button>`;
           }).join("")}
         </div>
@@ -1159,27 +1195,29 @@ async function voteFromSheet(pollId, optionId, teamId) {
     toast("미정 팀은 관리자 모드에서만 선택할 수 있어요");
     return;
   }
-  const votes = pollVotes(pollId);
+  const poll = state.polls[pollId];
+  const opt = poll && (poll.options || {})[optionId];
   const devTeam = liveDeviceTeam(pollId);
   if (devTeam && devTeam !== teamId) {
     closeVoteSheet();
     toast(`이 기기는 이미 ${teamName(devTeam) || "다른 팀"}으로 투표했어요`);
     return;
   }
-  const same = votes[teamId] === optionId;
+  const on = hasTeamVote(pollId, teamId, optionId);
+  const label = (opt && opt.label) || "이 항목";
   // 1탭이면 바로 반영하고 창을 닫는다.
   closeVoteSheet();
-  if (same) {
-    const ok = await remove(`/votes/${pollId}/${teamId}`, `${name} 투표를 취소했습니다`);
-    if (ok) setDeviceVoteTeam(pollId, "");
+  if (on) {
+    const ok = await remove(teamVoteRemovePath(pollId, teamId, optionId), `${name} · '${label}' 표를 취소했습니다`);
+    if (ok && teamVoteCount(pollId, teamId) <= 1) setDeviceVoteTeam(pollId, "");
   } else {
-    const ok = await write(`/votes/${pollId}/${teamId}`, optionId, `${name} 표를 넣었습니다`);
+    const ok = await write(`/votes/${pollId}/${teamId}`, teamVotePayload(pollId, teamId, optionId), `${name} · '${label}'에 한 표 넣었어요`);
     if (ok) setDeviceVoteTeam(pollId, teamId);
   }
 }
 
 /* 항목 탭: 이 기기에 표가 없으면 이름 선택 시트를 열고,
-   이미 표가 있으면 그 기기의 표를 이 항목으로 바로 옮기거나(다른 항목) 취소한다(같은 항목). */
+   이미 표가 있으면 그 항목을 마저 담거나(다른 항목) 그 항목의 표만 취소한다(같은 항목). */
 async function handleOptionTap(pollId, optionId, opener) {
   const poll = state.polls[pollId];
   const opt = poll && (poll.options || {})[optionId];
@@ -1189,12 +1227,12 @@ async function handleOptionTap(pollId, optionId, opener) {
   if (!teamId) { openVoteSheet(pollId, optionId, opener); return; }
 
   const name = teamName(teamId) || "이 기기";
-  const current = pollVotes(pollId)[teamId];
-  if (current === optionId) {
-    const ok = await remove(`/votes/${pollId}/${teamId}`, `${name} 표를 취소했습니다`);
-    if (ok) setDeviceVoteTeam(pollId, "");
+  const picked = teamVoteOptions(pollId, teamId);
+  if (picked.indexOf(optionId) !== -1) {
+    const ok = await remove(teamVoteRemovePath(pollId, teamId, optionId), `${name} · '${opt.label}' 표를 취소했습니다`);
+    if (ok && picked.length <= 1) setDeviceVoteTeam(pollId, "");
   } else {
-    const ok = await write(`/votes/${pollId}/${teamId}`, optionId, `${name} 표를 '${opt.label}'으로 옮겼습니다 (기기당 1표)`);
+    const ok = await write(`/votes/${pollId}/${teamId}`, teamVotePayload(pollId, teamId, optionId), `${name} · '${opt.label}'에 한 표 넣었어요`);
     if (ok) setDeviceVoteTeam(pollId, teamId);
   }
 }
@@ -1448,8 +1486,13 @@ function bindEvents() {
       const pollId = optDel.dataset.optionDelPoll;
       const optionId = optDel.dataset.optionDel;
       const voters = optionVoters(pollId, optionId);
-      if (voters.length && !confirm(`${voters.length}팀이 투표한 후보입니다. 삭제하면 그 표도 사라져요. 삭제할까요?`)) return;
-      Promise.all(voters.map((t) => db.del(`/votes/${pollId}/${t}`).catch(() => {})))
+      if (voters.length && !confirm(`${voters.length}팀이 투표한 후보입니다. 삭제하면 그 항목의 표도 사라져요. 삭제할까요?`)) return;
+      // 그 항목의 표만 지운다 — 다른 항목에 넣은 표는 그대로 둔다.
+      Promise.all(voters.map((t) => {
+        const legacy = typeof pollVotes(pollId)[t] === "string";
+        const path = legacy ? `/votes/${pollId}/${t}` : `/votes/${pollId}/${t}/${optionId}`;
+        return db.del(path).catch(() => {});
+      }))
         .then(() => remove(`/polls/${pollId}/options/${optionId}`, "후보를 삭제했습니다"));
       return;
     }
