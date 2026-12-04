@@ -42,19 +42,19 @@ now = int(time.time() * 1000)
 STAYS = [
     ("stay_container_top", {
         "label": "더컨테이너 TOP & NEW",
-        "note": "130평 · 방10 · 욕실6 · 24명\n120만 원 · 추가비 0원\n📍 안산 단원구 참살이2길 8",
+        "note": "130평 · 방10 · 욕실6 · 24명\n120만 원 · 추가비 0원\n대부도 📍 안산 단원구 참살이2길 8",
         "link": "https://www.ddtown.co.kr/room/44",
         "ts": now,
     }),
     ("stay_bilbao", {
         "label": "빌바오 (BILBAO)",
-        "note": "140평 · 방10 · 욕실7 · 24명\n134~138만 원 · 실내온수풀 +10만\n📍 안산 단원구 참살이해안길 17",
+        "note": "140평 · 방10 · 욕실7 · 24명\n134~138만 원 · 실내온수풀 +10만\n대부도 📍 안산 단원구 참살이해안길 17",
         "link": "https://www.ddtown.co.kr/room/161",
         "ts": now + 1,
     }),
     ("stay_daybyday", {
         "label": "데이바이D",
-        "note": "135평 · 방8 · 욕실7 · 24명\n134~138만 원 · 실내온수풀 +15만\n📍 안산 단원구 참살이4길 19-9",
+        "note": "135평 · 방8 · 욕실7 · 24명\n134~138만 원 · 실내온수풀 +15만\n대부도 📍 안산 단원구 참살이4길 19-9",
         "link": "https://www.ddtown.co.kr/room/43",
         "ts": now + 2,
     }),
