@@ -626,7 +626,7 @@ a.fact { color: inherit; text-decoration: none; }
 }
 .option-main { position: relative; display: flex; flex-direction: column; min-width: 0; }
 .option-label { font-size: 13.5px; font-weight: 800; letter-spacing: -.01em; }
-.option-note { display: block; margin-top: 2px; color: var(--ink-3); font-size: 11.5px; white-space: pre-line; }
+.option-note { display: block; margin-top: 2px; color: var(--ink-3); font-size: 11.5px; white-space: pre-line; text-wrap: pretty; }
 .option-link {
   position: relative;
   display: flex; align-items: center; gap: 3px;
