@@ -703,10 +703,10 @@ function renderHome() {
       <span class="fact-icon" aria-hidden="true">⏰</span>
       <div><p class="fact-label">시간</p><p class="fact-value">${esc(TOUR.timeText)}</p><p class="fact-note">집결 시간은 장소 확정 후 공지</p></div>
     </article>
-    <article class="fact">
+    <a class="fact fact-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭으로 이동 — 여행 장소 후보 투표하기">
       <span class="fact-icon" aria-hidden="true">📍</span>
       <div><p class="fact-label">장소</p><p class="fact-value">${esc(TOUR.placeText)}</p><p class="fact-note">후보 ${placeOptions}곳 · 투표로 결정</p></div>
-    </article>
+    </a>
     <a class="fact fact-link" href="#dues" data-nav="dues" aria-label="회비 탭으로 이동 — 회비 안내와 납부 현황 보기">
       <span class="fact-icon" aria-hidden="true">💰</span>
       <div><p class="fact-label">회비</p><p class="fact-value"><span class="nowrap">기혼 월 10만원</span> / <span class="nowrap">미혼 월 5만원</span></p><p class="fact-note">${esc(TOUR.duesRule)}</p></div>
