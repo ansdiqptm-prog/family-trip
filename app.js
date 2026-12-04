@@ -95,6 +95,10 @@ function esc(v) {
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
+function safeHref(v) {
+  const s = String(v == null ? "" : v).trim();
+  return /^https?:\/\//i.test(s) ? s : "";
+}
 function uid(prefix) {
   return (prefix || "x") + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
@@ -1047,13 +1051,15 @@ function renderVote() {
                     <span class="option-count">${voters.length}표</span>
                     <span class="option-caret" aria-hidden="true">›</span>
                   </button>
+                  ${safeHref(o.link) ? `<a class="option-link" href="${esc(safeHref(o.link))}" target="_blank" rel="noopener noreferrer">🔗 객실 상세·사진 보기</a>` : ""}
                   ${isAdmin() ? `<button class="icon-btn option-del" type="button" data-option-del-poll="${esc(poll.id)}" data-option-del="${esc(o.id)}" aria-label="후보 삭제">✕</button>` : ""}
                 </li>`;
             }).join("") : `<li><p class="empty">아직 후보가 없습니다. 아래에서 첫 후보를 추가해 주세요.</p></li>`}
           </ul>
-          <form class="inline-form" data-option-form="${esc(poll.id)}">
+          <form class="inline-form option-form" data-option-form="${esc(poll.id)}">
             <input class="input input-sm" type="text" maxlength="40" placeholder="새 후보 (예: 양평 펜션)" data-option-label required>
             <input class="input input-sm" type="text" maxlength="60" placeholder="설명 (선택)" data-option-note>
+            <input class="input input-sm" type="text" maxlength="200" placeholder="링크 (선택)" data-option-link>
             <button class="btn btn-secondary btn-sm" type="submit">후보 추가</button>
           </form>
         </section>`;
@@ -1605,8 +1611,11 @@ function bindEvents() {
       const pollId = optionForm.dataset.optionForm;
       const label = $("[data-option-label]", optionForm).value.trim();
       const note = $("[data-option-note]", optionForm).value.trim();
+      const link = safeHref($("[data-option-link]", optionForm).value.trim());
       if (!label) return;
-      write(`/polls/${pollId}/options/${uid("o")}`, { label, note, ts: Date.now() }, "후보를 추가했습니다").then((ok) => {
+      const option = { label, note, ts: Date.now() };
+      if (link) option.link = link;
+      write(`/polls/${pollId}/options/${uid("o")}`, option, "후보를 추가했습니다").then((ok) => {
         if (ok) renderVote();
       });
       return;
