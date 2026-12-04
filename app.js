@@ -1042,16 +1042,18 @@ function renderVote() {
               const isDevice = devOptionId === o.id;
               return `
                 <li class="option">
-                  <button type="button" class="option-btn${isDevice ? " is-device" : ""}" data-vote-poll="${esc(poll.id)}" data-vote-option="${esc(o.id)}" aria-haspopup="dialog">
+                  <div class="option-card${isDevice ? " is-device" : ""}">
                     <span class="option-bar" style="width:${pct}%"></span>
-                    <span class="option-main">
-                      <span class="option-label">${esc(o.label)}${isDevice ? ' <span class="device-badge">내 기기</span>' : ""}</span>
-                      ${o.note ? `<span class="option-note">${esc(o.note)}</span>` : ""}
-                    </span>
-                    <span class="option-count">${voters.length}표</span>
-                    <span class="option-caret" aria-hidden="true">›</span>
-                  </button>
-                  ${safeHref(o.link) ? `<a class="option-link" href="${esc(safeHref(o.link))}" target="_blank" rel="noopener noreferrer">🔗 객실 상세·사진 보기</a>` : ""}
+                    <button type="button" class="option-btn" data-vote-poll="${esc(poll.id)}" data-vote-option="${esc(o.id)}" aria-haspopup="dialog">
+                      <span class="option-main">
+                        <span class="option-label">${esc(o.label)}${isDevice ? ' <span class="device-badge">내 기기</span>' : ""}</span>
+                        ${o.note ? `<span class="option-note">${esc(o.note)}</span>` : ""}
+                      </span>
+                      <span class="option-count">${voters.length}표</span>
+                      <span class="option-caret" aria-hidden="true">›</span>
+                    </button>
+                    ${safeHref(o.link) ? `<a class="option-link" href="${esc(safeHref(o.link))}" target="_blank" rel="noopener noreferrer">🔗 객실 상세·사진 보기</a>` : ""}
+                  </div>
                   ${isAdmin() ? `<button class="icon-btn option-del" type="button" data-option-del-poll="${esc(poll.id)}" data-option-del="${esc(o.id)}" aria-label="후보 삭제">✕</button>` : ""}
                 </li>`;
             }).join("") : `<li><p class="empty">아직 후보가 없습니다. 아래에서 첫 후보를 추가해 주세요.</p></li>`}
@@ -1416,6 +1418,9 @@ function bindEvents() {
       remove(`/expenses/${expenseDel.dataset.expenseDel}`, "사용내역을 삭제했습니다");
       return;
     }
+
+    /* 후보 카드 안의 객실 링크는 투표 시트를 열지 않고 새 창으로 연다 */
+    if (e.target.closest(".option-link")) return;
 
     const monthBtn = e.target.closest("[data-month]");
     if (monthBtn) { ui.duesMonth = monthBtn.dataset.month; renderDues(); return; }
