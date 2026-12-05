@@ -1059,10 +1059,10 @@ function renderVote() {
           <div class="poll-head">
             <div>
               <h2 class="poll-title">${esc(poll.title)}</h2>
-              ${poll.desc ? `<p class="poll-desc">${esc(poll.desc)}</p>` : ""}
             </div>
             <span class="badge badge-blue">${totalVotes}팀 참여</span>
           </div>
+          ${poll.desc ? `<p class="poll-desc">${esc(poll.desc)}</p>` : ""}
           ${poll.deadline && poll.deadline !== "추후 공지" ? `<p class="poll-meta">마감 ${esc(poll.deadline)}</p>` : ""}
           <ul class="option-list">
             ${options.length ? options.map((o) => {
