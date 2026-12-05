@@ -647,6 +647,33 @@ a.fact { color: inherit; text-decoration: none; }
 .option-form .input { flex: 1 1 140px; }
 .option-form .btn { flex: 1 0 auto; }
 
+/* 투표현황 버튼·시트 */
+.poll-status-btn { width: 100%; margin-top: 12px; }
+.status-block { margin-top: 13px; }
+.status-block:first-child { margin-top: 2px; }
+.status-title {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 0 8px; color: var(--ink-2); font-size: 12.5px; font-weight: 800;
+}
+.status-title .sg-count { color: var(--ink-3); font-weight: 700; }
+.status-tally { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.status-item { display: flex; flex-direction: column; gap: 5px; }
+.status-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+.status-name { color: var(--ink); font-weight: 800; word-break: keep-all; }
+.status-val { flex: none; color: var(--ink-3); font-weight: 800; font-variant-numeric: tabular-nums; }
+.status-track { display: block; height: 7px; border-radius: 999px; background: rgba(47, 122, 86, .12); overflow: hidden; }
+.status-fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.status-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.status-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--paper); color: var(--ink-3); font-size: 12px; font-weight: 700;
+}
+.status-chip b { color: var(--ink-3); font-size: 11.5px; font-weight: 800; }
+.status-chip.is-done { background: var(--accent-soft); border-color: transparent; color: var(--accent-dark); }
+.status-chip.is-done b { color: var(--accent-dark); }
+.status-note { margin: 12px 0 0; color: var(--ink-3); font-size: 11.5px; }
+
 /* ── 투표: '누가 투표하나요?' 시트 ─────────────────────── */
 body.sheet-open { overflow: hidden; }
 

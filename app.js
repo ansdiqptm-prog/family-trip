@@ -1090,14 +1090,9 @@ function renderVote() {
                   </div>
                   ${isAdmin() ? `<button class="icon-btn option-del" type="button" data-option-del-poll="${esc(poll.id)}" data-option-del="${esc(o.id)}" aria-label="후보 삭제">✕</button>` : ""}
                 </li>`;
-            }).join("") : `<li><p class="empty">아직 후보가 없습니다. 아래에서 첫 후보를 추가해 주세요.</p></li>`}
+            }).join("") : `<li><p class="empty">아직 후보가 없습니다.</p></li>`}
           </ul>
-          <form class="inline-form option-form" data-option-form="${esc(poll.id)}">
-            <input class="input input-sm" type="text" maxlength="40" placeholder="새 후보 (예: 양평 펜션)" data-option-label required>
-            <input class="input input-sm" type="text" maxlength="60" placeholder="설명 (선택)" data-option-note>
-            <input class="input input-sm" type="text" maxlength="200" placeholder="링크 (선택)" data-option-link>
-            <button class="btn btn-secondary btn-sm" type="submit">후보 추가</button>
-          </form>
+          <button class="btn btn-secondary poll-status-btn" type="button" data-vote-status="${esc(poll.id)}" aria-haspopup="dialog">투표현황</button>
         </section>`;
     }).join("")
     : `<p class="empty">아직 투표가 없습니다. 아래 <b>새 투표 만들기</b>로 첫 투표를 만들어 주세요.</p>`;
@@ -1126,6 +1121,68 @@ function openVoteSheet(pollId, optionId, opener) {
   if (first) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
 }
 
+/* 투표현황 시트 — 후보별 득표와 팀별 참여 여부만 보여 준다(익명 유지). */
+function openStatusSheet(pollId, opener) {
+  const poll = state.polls[pollId];
+  if (!poll) return;
+  const backdrop = $("#vote-sheet");
+  if (!backdrop) return;
+
+  ui.sheet = { pollId, status: true };
+  ui.sheetReturn = opener || document.activeElement;
+  backdrop.hidden = false;
+  document.body.classList.add("sheet-open");
+  renderSheet();
+
+  const first = $("#sheet-close");
+  if (first) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
+}
+
+function renderStatusSheet(poll) {
+  const body = $("#sheet-body");
+  const pollId = poll.id;
+  const options = pollOptions(poll);
+  const totalVotes = votingTeamIds(pollId).length;
+  const declined = teamsByStatus("declined");
+
+  $("#sheet-title").textContent = "투표현황";
+  $("#sheet-sub").textContent = `${poll.title} · ${totalVotes}팀 참여`;
+  $("#sheet-foot").textContent = "익명 투표예요 — 어느 팀이 어떤 후보를 골랐는지는 보이지 않고, 팀별 참여 여부만 보여요.";
+
+  const tally = options.map((o) => {
+    const voters = optionVoters(pollId, o.id);
+    const pct = totalVotes ? Math.round((voters.length / totalVotes) * 100) : 0;
+    return `<li class="status-item">
+      <div class="status-line"><span class="status-name">${esc(o.label)}</span><span class="status-val">${voters.length}표 · ${pct}%</span></div>
+      <span class="status-track"><span class="status-fill" style="width:${pct}%"></span></span>
+    </li>`;
+  }).join("");
+
+  const groups = [
+    { status: "confirmed", icon: "✅", label: "참여" },
+    { status: "pending", icon: "⏳", label: "미정" }
+  ];
+  const teamsHtml = groups.map((g) => {
+    const teams = teamsByStatus(g.status);
+    if (!teams.length) return "";
+    const done = teams.filter((t) => teamVoteCount(pollId, t.id) > 0).length;
+    return `<div class="status-block">
+      <p class="status-title"><span>${g.icon} ${g.label} <span class="sg-count">${done}/${teams.length}팀 투표</span></span></p>
+      <div class="status-chips">
+        ${teams.map((t) => {
+          const on = teamVoteCount(pollId, t.id) > 0;
+          return `<span class="status-chip${on ? " is-done" : ""}">${esc(t.name)} <b>${on ? "투표 완료" : "미투표"}</b></span>`;
+        }).join("")}
+      </div>
+    </div>`;
+  }).join("");
+
+  body.innerHTML = `<div class="status-block">
+      <p class="status-title"><span>후보별 득표</span><span class="sg-count">${totalVotes}팀 투표</span></p>
+      <ul class="status-tally">${options.length ? tally : `<li class="status-item"><p class="empty">아직 후보가 없습니다.</p></li>`}</ul>
+    </div>` + teamsHtml + (declined.length ? `<p class="status-note">🙏 불참 ${declined.length}팀은 집계에서 뺐어요.</p>` : "");
+}
+
 function closeVoteSheet() {
   const backdrop = $("#vote-sheet");
   if (!backdrop || backdrop.hidden) return;
@@ -1144,9 +1201,14 @@ function renderSheet() {
 
   const { pollId, optionId } = ui.sheet;
   const poll = state.polls[pollId];
-  const opt = poll && (poll.options || {})[optionId];
-  if (!poll || !opt) { closeVoteSheet(); return; }
+  if (!poll) { closeVoteSheet(); return; }
+  if (ui.sheet.status) { renderStatusSheet(poll); return; }
 
+  const opt = (poll.options || {})[optionId];
+  if (!opt) { closeVoteSheet(); return; }
+
+  $("#sheet-title").textContent = "누가 투표하나요?";
+  $("#sheet-foot").innerHTML = "이름을 한 번 누르면 바로 투표되고 창이 닫혀요. <b>한 팀이 여러 항목</b>에 함께 투표할 수 있고, 같은 항목을 다시 누르면 그 항목의 표만 취소됩니다.";
   $("#sheet-sub").textContent = `${poll.title} · ${opt.label}`;
 
   const devTeam = liveDeviceTeam(pollId);
@@ -1463,6 +1525,9 @@ function bindEvents() {
     const monthBtn = e.target.closest("[data-month]");
     if (monthBtn) { ui.duesMonth = monthBtn.dataset.month; renderDues(); return; }
 
+    const statusBtn = e.target.closest("[data-vote-status]");
+    if (statusBtn) { openStatusSheet(statusBtn.dataset.voteStatus, statusBtn); return; }
+
     const voteBtn = e.target.closest("[data-vote-poll]");
     if (voteBtn) {
       handleOptionTap(voteBtn.dataset.votePoll, voteBtn.dataset.voteOption, voteBtn);
@@ -1650,21 +1715,6 @@ function bindEvents() {
         if (!ok) return;
         form.reset();
         renderVote();
-      });
-      return;
-    }
-
-    const optionForm = form.closest("[data-option-form]");
-    if (optionForm) {      e.preventDefault();
-      const pollId = optionForm.dataset.optionForm;
-      const label = $("[data-option-label]", optionForm).value.trim();
-      const note = $("[data-option-note]", optionForm).value.trim();
-      const link = safeHref($("[data-option-link]", optionForm).value.trim());
-      if (!label) return;
-      const option = { label, note, ts: Date.now() };
-      if (link) option.link = link;
-      write(`/polls/${pollId}/options/${uid("o")}`, option, "후보를 추가했습니다").then((ok) => {
-        if (ok) renderVote();
       });
       return;
     }
