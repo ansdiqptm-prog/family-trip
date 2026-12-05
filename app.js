@@ -1054,8 +1054,6 @@ function renderVote() {
       const options = pollOptions(poll);
       const totalVotes = votingTeamIds(poll.id).length;
       const devTeam = liveDeviceTeam(poll.id);
-      const myCount = devTeam ? teamVoteCount(poll.id, devTeam) : 0;
-      const myName = devTeam ? (teamName(devTeam) || "내 기기") : "";
       return `
         <section class="panel poll" data-poll="${esc(poll.id)}">
           <div class="poll-head">
@@ -1066,9 +1064,6 @@ function renderVote() {
             <span class="badge badge-blue">${totalVotes}팀 참여</span>
           </div>
           ${poll.deadline && poll.deadline !== "추후 공지" ? `<p class="poll-meta">마감 ${esc(poll.deadline)}</p>` : ""}
-          <p class="poll-lock">${devTeam && myCount
-            ? `☑️ ${esc(myName)} — ${myCount}개 항목에 투표했어요 · 항목을 더 눌러 함께 담고, 다시 누르면 그 항목의 표만 취소`
-            : "☑️ 여러 항목에 함께 투표할 수 있어요 · 같은 항목을 다시 누르면 그 표만 취소돼요"}</p>
           <ul class="option-list">
             ${options.length ? options.map((o) => {
               const voters = optionVoters(poll.id, o.id);
