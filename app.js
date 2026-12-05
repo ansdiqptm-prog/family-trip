@@ -1520,8 +1520,8 @@ function bindEvents() {
     const monthBtn = e.target.closest("[data-month]");
     if (monthBtn) { ui.duesMonth = monthBtn.dataset.month; renderDues(); return; }
 
-    const statusBtn = e.target.closest("[data-vote-status]");
-    if (statusBtn) { openStatusSheet(statusBtn.dataset.voteStatus, statusBtn); return; }
+    const voteStatusBtn = e.target.closest("[data-vote-status]");
+    if (voteStatusBtn) { openStatusSheet(voteStatusBtn.dataset.voteStatus, voteStatusBtn); return; }
 
     const voteBtn = e.target.closest("[data-vote-poll]");
     if (voteBtn) {
