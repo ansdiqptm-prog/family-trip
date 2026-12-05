@@ -1133,9 +1133,8 @@ function openStatusSheet(pollId, opener) {
   if (first) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
 }
 
-function renderStatusSheet(poll) {
+function renderStatusSheet(pollId, poll) {
   const body = $("#sheet-body");
-  const pollId = poll.id;
   const options = pollOptions(poll);
   const totalVotes = votingTeamIds(pollId).length;
   const declined = teamsByStatus("declined");
@@ -1197,7 +1196,7 @@ function renderSheet() {
   const { pollId, optionId } = ui.sheet;
   const poll = state.polls[pollId];
   if (!poll) { closeVoteSheet(); return; }
-  if (ui.sheet.status) { renderStatusSheet(poll); return; }
+  if (ui.sheet.status) { renderStatusSheet(pollId, poll); return; }
 
   const opt = (poll.options || {})[optionId];
   if (!opt) { closeVoteSheet(); return; }
