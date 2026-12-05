@@ -1065,7 +1065,7 @@ function renderVote() {
             </div>
             <span class="badge badge-blue">${totalVotes}팀 참여</span>
           </div>
-          <p class="poll-meta">마감 ${esc(poll.deadline || "추후 공지")}</p>
+          ${poll.deadline && poll.deadline !== "추후 공지" ? `<p class="poll-meta">마감 ${esc(poll.deadline)}</p>` : ""}
           <p class="poll-lock">${devTeam && myCount
             ? `☑️ ${esc(myName)} — ${myCount}개 항목에 투표했어요 · 항목을 더 눌러 함께 담고, 다시 누르면 그 항목의 표만 취소`
             : "☑️ 여러 항목에 함께 투표할 수 있어요 · 같은 항목을 다시 누르면 그 표만 취소돼요"}</p>
