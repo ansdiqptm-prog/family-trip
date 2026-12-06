@@ -640,6 +640,31 @@ a.fact { color: inherit; text-decoration: none; }
 .option-count { position: relative; margin-left: auto; color: var(--accent-dark); font-size: 13px; font-weight: 900; white-space: nowrap; }
 .option-caret { position: relative; flex: none; margin-left: 2px; color: #b3c3b4; font-size: 17px; line-height: 1; }
 .option-del { color: #b3c3b4; }
+
+/* ── 투표 종료: 결과는 그대로, 변경만 막기 ───────────────── */
+.poll-badges { display: flex; align-items: center; gap: 4px; flex: none; }
+.poll-closed-note {
+  margin-top: 8px; padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft); color: var(--accent-dark);
+  font-size: 12.5px; font-weight: 700; letter-spacing: -.01em; line-height: 1.5;
+  word-break: keep-all; text-wrap: pretty;
+}
+.poll-closed-note b { font-weight: 900; }
+.option-card.is-winner, .option-card.is-winner:hover {
+  border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.option-card.is-closed, .option-card.is-closed:hover { border-color: var(--line); }
+.option-card.is-closed.is-winner, .option-card.is-closed.is-winner:hover {
+  border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.option-btn-static { cursor: default; }
+.winner-badge {
+  display: inline-block; margin-left: 3px; padding: 0 6px;
+  border-radius: 999px; background: var(--accent); color: #fff;
+  font-size: 9.5px; font-weight: 800; letter-spacing: 0; line-height: 1.7;
+  vertical-align: 1px;
+}
 .inline-form { display: flex; gap: 6px; margin-top: 12px; }
 .inline-form .input { flex: 1; min-width: 0; }
 .inline-form .btn { flex: none; }

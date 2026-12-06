@@ -656,6 +656,40 @@ function teamVoteRemovePath(pollId, teamId, optionId) {
   return legacy ? `/votes/${pollId}/${teamId}` : `/votes/${pollId}/${teamId}/${optionId}`;
 }
 
+/* ── 투표 종료 ──────────────────────────────────────────
+   RTDB polls/{pollId}/closed = true 이면 화면은 후보·득표를 그대로 보여 주되
+   투표·취소·후보 변경은 어디서도 실행·저장되지 않는다.
+   polls/{pollId}/winnerOptionId 는 확정된 후보 id. */
+function pollClosed(poll) {
+  return !!poll && (poll.closed === true || poll.closed === "true");
+}
+function pollWinnerId(poll) {
+  return poll && poll.winnerOptionId ? String(poll.winnerOptionId) : "";
+}
+function pollWinnerOption(poll) {
+  const id = pollWinnerId(poll);
+  if (!id) return null;
+  const o = (poll.options || {})[id];
+  return o && o.label ? Object.assign({ id }, o) : null;
+}
+/* 받침에 따라 '로 / 으로' */
+function josaRo(word) {
+  const s = String(word || "").trim();
+  const code = s.charCodeAt(s.length - 1);
+  if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 ? "으로" : "로";
+  return "로";
+}
+/* 홈·상단에 쓰는 장소 이름 — 장소 투표가 끝났으면 확정된 후보 이름 */
+function placeLabel() {
+  const poll = state.polls[PLACE_POLL_ID];
+  const win = pollClosed(poll) ? pollWinnerOption(poll) : null;
+  return win ? win.label : TOUR.placeText;
+}
+/* 종료된 투표에는 표·후보 변경을 저장하지 않는다 */
+function pollVoteBlocked(pollId) {
+  return pollClosed(state.polls[pollId]);
+}
+
 function duesSum() {
   let total = 0;
   Object.keys(state.dues).forEach((teamId) => {
@@ -715,15 +749,29 @@ function renderHome() {
   const inSum = duesSum();
   const outSum = expenseSum();
   const polls = pollList();
-  const placeOptions = pollOptions(state.polls[PLACE_POLL_ID] || {}).length;
+  const placePoll = state.polls[PLACE_POLL_ID] || {};
+  const placeOptions = pollOptions(placePoll).length;
+  const placeDone = pollClosed(placePoll);
+  const placeWin = placeDone ? pollWinnerOption(placePoll) : null;
+  const placeName = placeWin ? placeWin.label : TOUR.placeText;
+  const openPolls = polls.filter((p) => !pollClosed(p));
   const optionCount = polls.reduce((n, p) => n + pollOptions(p).length, 0);
   const posts = postList();
   const latestVoteTeams = new Set();
   polls.forEach((p) => Object.keys(pollVotes(p.id)).forEach((t) => latestVoteTeams.add(t)));
 
+  const heroSub = $("#hero-sub");
+  if (heroSub) {
+    heroSub.textContent = placeDone
+      ? "날짜와 장소가 확정됐어요. 이제 다 같이 준비해요."
+      : "날짜는 확정됐고, 장소는 투표로 정하는 중이에요.";
+  }
+  const heroCta = $("#hero-vote-cta");
+  if (heroCta) heroCta.textContent = placeDone ? "투표 결과 보기" : "투표 참여하기";
+
   $("#hero-chips").innerHTML = `
     <span class="chip">🗓️ ${esc(TOUR.dateShort)} 확정</span>
-    <a class="chip chip-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭의 여행 장소 후보 투표로 이동">📍 장소 ${esc(TOUR.placeText)} · 투표 중</a>
+    <a class="chip chip-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭의 여행 장소 ${placeDone ? "투표 결과로" : "후보 투표로"} 이동">📍 장소 ${esc(placeName)} · ${placeDone ? "확정" : "투표 중"}</a>
   `;
 
   $("#home-facts").innerHTML = `
@@ -735,9 +783,9 @@ function renderHome() {
       <span class="fact-icon" aria-hidden="true">⏰</span>
       <div><p class="fact-label">시간</p><p class="fact-value">${esc(TOUR.timeText)}</p><p class="fact-note">집결 시간은 장소 확정 후 공지</p></div>
     </article>
-    <a class="fact fact-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭으로 이동 — 여행 장소 후보 투표하기">
+    <a class="fact fact-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭으로 이동 — 여행 장소 ${placeDone ? "투표 결과 보기" : "후보 투표하기"}">
       <span class="fact-icon" aria-hidden="true">📍</span>
-      <div><p class="fact-label">장소</p><p class="fact-value">${esc(TOUR.placeText)}</p><p class="fact-note">후보 ${placeOptions}곳 · 투표로 결정</p></div>
+      <div><p class="fact-label">장소</p><p class="fact-value">${esc(placeName)}</p><p class="fact-note">${placeDone ? "확정 · 투표 종료" : `후보 ${placeOptions}곳 · 투표로 결정`}</p></div>
     </a>
     <a class="fact fact-link" href="#dues" data-nav="dues" aria-label="회비 탭으로 이동 — 회비 안내와 납부 현황 보기">
       <span class="fact-icon" aria-hidden="true">💰</span>
@@ -757,9 +805,9 @@ function renderHome() {
       <p class="stat-note">사용 ${won(outSum)} · 잔액 ${won(inSum - outSum)}</p>
     </a>
     <a class="stat" href="#vote" data-nav="vote">
-      <p class="stat-label">진행 중 투표</p>
+      <p class="stat-label">${openPolls.length ? "진행 중 투표" : "투표"}</p>
       <p class="stat-value">${polls.length}<small>개</small></p>
-      <p class="stat-note">항목 ${optionCount}개 · ${latestVoteTeams.size}팀 참여</p>
+      <p class="stat-note">${openPolls.length ? `항목 ${optionCount}개 · ${latestVoteTeams.size}팀 참여` : `모두 종료 · ${latestVoteTeams.size}팀 참여`}</p>
     </a>
     <a class="stat" href="#board" data-nav="board">
       <p class="stat-label">최근 글</p>
@@ -1054,36 +1102,45 @@ function renderVote() {
       const options = pollOptions(poll);
       const totalVotes = votingTeamIds(poll.id).length;
       const devTeam = liveDeviceTeam(poll.id);
+      const closed = pollClosed(poll);
+      const win = closed ? pollWinnerOption(poll) : null;
       return `
         <section class="panel poll" data-poll="${esc(poll.id)}">
           <div class="poll-head">
             <div>
               <h2 class="poll-title">${esc(poll.title)}</h2>
             </div>
-            <span class="badge badge-blue">${totalVotes}팀 참여</span>
+            <div class="poll-badges">
+              ${closed ? `<span class="badge badge-gray">종료</span>` : ""}
+              <span class="badge badge-blue">${totalVotes}팀 참여</span>
+            </div>
           </div>
           ${poll.desc ? `<p class="poll-desc">${esc(poll.desc)}</p>` : ""}
+          ${closed ? `<p class="poll-closed-note">🎉 ${win ? `<b>${esc(win.label)}${esc(josaRo(win.label))}</b> 결정됐습니다.` : "투표가 종료됐습니다."} (투표 종료 · 변경 불가)</p>` : ""}
           ${poll.deadline && poll.deadline !== "추후 공지" ? `<p class="poll-meta">마감 ${esc(poll.deadline)}</p>` : ""}
           <ul class="option-list">
             ${options.length ? options.map((o) => {
               const voters = optionVoters(poll.id, o.id);
               const pct = totalVotes ? Math.round((voters.length / totalVotes) * 100) : 0;
-              const isDevice = !!devTeam && hasTeamVote(poll.id, devTeam, o.id);
-              return `
-                <li class="option">
-                  <div class="option-card${isDevice ? " is-device" : ""}">
-                    <span class="option-bar" style="width:${pct}%"></span>
-                    <button type="button" class="option-btn" data-vote-poll="${esc(poll.id)}" data-vote-option="${esc(o.id)}" aria-haspopup="dialog">
+              const isDevice = !closed && !!devTeam && hasTeamVote(poll.id, devTeam, o.id);
+              const isWinner = !!win && win.id === o.id;
+              const inner = `
                       <span class="option-main">
-                        <span class="option-label">${esc(o.label)}${isDevice ? ' <span class="device-badge">✓ 내 기기</span>' : ""}</span>
+                        <span class="option-label">${esc(o.label)}${isWinner ? ' <span class="winner-badge">확정</span>' : ""}${isDevice ? ' <span class="device-badge">✓ 내 기기</span>' : ""}</span>
                         ${o.note ? `<span class="option-note">${esc(o.note)}</span>` : ""}
                       </span>
                       <span class="option-count">${voters.length}표</span>
-                      <span class="option-caret" aria-hidden="true">›</span>
-                    </button>
+                      ${closed ? "" : `<span class="option-caret" aria-hidden="true">›</span>`}`;
+              return `
+                <li class="option">
+                  <div class="option-card${isWinner ? " is-winner" : ""}${isDevice ? " is-device" : ""}${closed ? " is-closed" : ""}">
+                    <span class="option-bar" style="width:${pct}%"></span>
+                    ${closed
+                      ? `<div class="option-btn option-btn-static">${inner}</div>`
+                      : `<button type="button" class="option-btn" data-vote-poll="${esc(poll.id)}" data-vote-option="${esc(o.id)}" aria-haspopup="dialog">${inner}</button>`}
                     ${safeHref(o.link) ? `<a class="option-link" href="${esc(safeHref(o.link))}" target="_blank" rel="noopener noreferrer">🔗 객실 상세·사진 보기</a>` : ""}
                   </div>
-                  ${isAdmin() ? `<button class="icon-btn option-del" type="button" data-option-del-poll="${esc(poll.id)}" data-option-del="${esc(o.id)}" aria-label="후보 삭제">✕</button>` : ""}
+                  ${isAdmin() && !closed ? `<button class="icon-btn option-del" type="button" data-option-del-poll="${esc(poll.id)}" data-option-del="${esc(o.id)}" aria-label="후보 삭제">✕</button>` : ""}
                 </li>`;
             }).join("") : `<li><p class="empty">아직 후보가 없습니다.</p></li>`}
           </ul>
@@ -1091,6 +1148,13 @@ function renderVote() {
         </section>`;
     }).join("")
     : `<p class="empty">아직 투표가 없습니다. 아래 <b>새 투표 만들기</b>로 첫 투표를 만들어 주세요.</p>`;
+
+  const voteSub = $("#vote-sub");
+  if (voteSub) {
+    voteSub.innerHTML = polls.length && polls.every((p) => pollClosed(p))
+      ? "투표가 모두 끝났어요. 후보별 득표는 그대로 볼 수 있고, 후보는 더 이상 바꿀 수 없습니다. 팀별 참여 여부는 <b>투표현황</b>에서 볼 수 있어요."
+      : "항목을 누르면 <b>누가 투표하나요?</b> 창이 열려 <b>여러 항목에 함께</b> 투표할 수 있어요. 다른 항목을 눌러도 담아 둔 표는 그대로 남고, 같은 항목을 다시 누르면 그 항목의 표만 취소됩니다.";
+  }
 
   renderSheet();
 }
@@ -1103,6 +1167,7 @@ function openVoteSheet(pollId, optionId, opener) {
   const poll = state.polls[pollId];
   const opt = poll && (poll.options || {})[optionId];
   if (!poll || !opt) return;
+  if (pollVoteBlocked(pollId)) { toast("투표가 종료됐어요. 결과만 볼 수 있습니다"); return; }
   const backdrop = $("#vote-sheet");
   if (!backdrop) return;
 
@@ -1245,6 +1310,11 @@ function renderSheet() {
 }
 
 async function voteFromSheet(pollId, optionId, teamId) {
+  if (pollVoteBlocked(pollId)) {
+    closeVoteSheet();
+    toast("투표가 종료됐어요. 결과만 볼 수 있습니다");
+    return;
+  }
   const name = teamName(teamId) || "해당 팀";
   if (teamStatus(teamId) === "pending" && !isAdmin()) {
     closeVoteSheet();
@@ -1278,6 +1348,10 @@ async function handleOptionTap(pollId, optionId, opener) {
   const poll = state.polls[pollId];
   const opt = poll && (poll.options || {})[optionId];
   if (!poll || !opt) return;
+  if (pollVoteBlocked(pollId)) {
+    toast("투표가 종료됐어요. 결과만 볼 수 있습니다");
+    return;
+  }
 
   const teamId = liveDeviceTeam(pollId);
   if (!teamId) { openVoteSheet(pollId, optionId, opener); return; }
@@ -1544,6 +1618,7 @@ function bindEvents() {
     if (optDel) {
       const pollId = optDel.dataset.optionDelPoll;
       const optionId = optDel.dataset.optionDel;
+      if (pollVoteBlocked(pollId)) { toast("투표가 종료돼 후보를 바꿀 수 없어요"); return; }
       const voters = optionVoters(pollId, optionId);
       if (voters.length && !confirm(`${voters.length}팀이 투표한 후보입니다. 삭제하면 그 항목의 표도 사라져요. 삭제할까요?`)) return;
       // 그 항목의 표만 지운다 — 다른 항목에 넣은 표는 그대로 둔다.
