@@ -53,6 +53,8 @@ const TOUR = {
   days: "1박 2일",
   timeText: "14:00",
   placeText: "대부도 빌바오펜션",
+  // 확정 장소의 숙소 사이트 — 장소 투표 데이터가 아직 도착하지 않은 첫 렌더에만 쓴다.
+  placeSiteUrl: "https://www.ddtown.co.kr/room/161",
   monthlyDues: 100000,
   duesStart: "2026-12",
   duesMonths: ["2026-12", "2027-01", "2027-02", "2027-03"],
@@ -697,6 +699,14 @@ function placeAddress() {
   const line = String(win.note).split("\n").map((s) => s.trim()).find((s) => s.indexOf("📍") === 0);
   return line ? line.replace(/^📍\s*/, "") : "";
 }
+/* 확정된 후보의 숙소 사이트 링크 — 후보 note 와 함께 등록된 link 를 그대로 쓴다.
+   투표 데이터가 아직 없을 때는 확정된 장소의 사이트 주소를 그대로 둔다. */
+function placeSiteUrl() {
+  const poll = state.polls[PLACE_POLL_ID];
+  if (!Object.keys(state.polls || {}).length) return TOUR.placeSiteUrl || "";
+  const win = pollClosed(poll) ? pollWinnerOption(poll) : null;
+  return win ? safeHref(win.link) : "";
+}
 /* 종료된 투표에는 표·후보 변경을 저장하지 않는다 */
 function pollVoteBlocked(pollId) {
   return pollClosed(state.polls[pollId]);
@@ -780,13 +790,23 @@ function renderHome() {
       ? "날짜와 장소가 모두 확정됐어요."
       : "날짜는 확정됐고, 장소는 투표로 정하는 중이에요.";
   }
-  const heroCta = $("#hero-vote-cta");
-  if (heroCta) heroCta.textContent = placeDone ? "투표 결과 보기" : "투표 참여하기";
 
   $("#hero-chips").innerHTML = `
     <span class="chip">🗓️ ${esc(TOUR.dateShort)}</span>
     <a class="chip chip-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭의 여행 장소 ${placeDone ? "투표 결과로" : "후보 투표로"} 이동">${placeDone ? `📍 ${esc(placeName)}` : `📍 장소 ${esc(placeName)} · 투표 중`}</a>
   `;
+
+  /* '여행 한눈에' 장소 카드 — 확정된 숙소 사이트(빌바오펜션)를 새 탭으로 연다.
+     링크가 없을 때만 예전처럼 투표 탭으로 보낸다. */
+  const placeUrl = placeSiteUrl();
+  const placeNote = placeDone ? (placeAddr || "확정 · 투표 종료") : `후보 ${placeOptions}곳 · 투표로 결정`;
+  const placeBody = `
+      <span class="fact-icon" aria-hidden="true">📍</span>
+      <div class="fact-body"><p class="fact-label">장소</p><p class="fact-value">${esc(placeName)}</p><p class="fact-note">${esc(placeNote)}</p></div>
+      ${placeUrl ? `<span class="fact-ext" aria-hidden="true">사이트 ↗</span>` : ""}`;
+  const placeCard = placeUrl
+    ? `<a class="fact fact-link" href="${esc(placeUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(placeName)} 숙소 사이트 새 탭에서 열기">${placeBody}</a>`
+    : `<a class="fact fact-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭으로 이동 — 여행 장소 ${placeDone ? "투표 결과 보기" : "후보 투표하기"}">${placeBody}</a>`;
 
   $("#home-facts").innerHTML = `
     <article class="fact">
@@ -797,10 +817,7 @@ function renderHome() {
       <span class="fact-icon" aria-hidden="true">⏰</span>
       <div><p class="fact-label">시간</p><p class="fact-value">${esc(TOUR.timeText)}</p><p class="fact-note">${placeDone ? "체크인 시간" : "집결 시간은 장소 확정 후 공지"}</p></div>
     </article>
-    <a class="fact fact-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭으로 이동 — 여행 장소 ${placeDone ? "투표 결과 보기" : "후보 투표하기"}">
-      <span class="fact-icon" aria-hidden="true">📍</span>
-      <div><p class="fact-label">장소</p><p class="fact-value">${esc(placeName)}</p><p class="fact-note">${placeDone ? esc(placeAddr || "확정 · 투표 종료") : `후보 ${placeOptions}곳 · 투표로 결정`}</p></div>
-    </a>
+    ${placeCard}
     <a class="fact fact-link" href="#dues" data-nav="dues" aria-label="회비 탭으로 이동 — 회비 안내와 납부 현황 보기">
       <span class="fact-icon" aria-hidden="true">💰</span>
       <div><p class="fact-label">회비</p><p class="fact-value"><span class="nowrap">기혼 월 10만원</span> / <span class="nowrap">미혼 월 5만원</span></p><p class="fact-note">${esc(TOUR.duesRule)}</p></div>

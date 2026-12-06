@@ -245,16 +245,6 @@ img { max-width: 100%; display: block; }
   0% { box-shadow: 0 0 0 0 rgba(47, 122, 86, .42); border-color: var(--accent); }
   100% { box-shadow: 0 0 0 10px rgba(47, 122, 86, 0); }
 }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.hero-actions .btn { min-height: 42px; }
-/* 히어로 CTA 버튼 2종 — 배경·테두리·글자색 동일 */
-.hero-cta {
-  background: #f7fbf8; color: var(--accent-dark);
-  border: 1px solid rgba(255, 255, 255, .8);
-  box-shadow: 0 4px 14px rgba(15, 60, 42, .22);
-}
-.hero-cta:hover { background: #fff; }
-
 .section-title { margin: 22px 0 10px; font-size: 15.5px; letter-spacing: -.01em; }
 .page-head { margin: 6px 0 16px; }
 .page-title { font-size: 22px; letter-spacing: -.02em; }
@@ -275,12 +265,21 @@ img { max-width: 100%; display: block; }
 .fact-label { color: var(--ink-3); font-size: 11.5px; font-weight: 700; letter-spacing: .02em; }
 .fact-value { font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; }
 .fact-note { margin-top: 2px; color: var(--ink-2); font-size: 12.5px; }
-/* '여행 한눈에' 회비·장소 카드 — 눌러서 회비 안내 / 장소 투표로 이동 */
+/* '여행 한눈에' 장소·회비 카드 — 눌러서 숙소 사이트 / 회비 안내로 이동 */
 a.fact { color: inherit; text-decoration: none; }
 .fact-link { cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, transform .08s ease; }
 .fact-link:hover { border-color: var(--accent); }
 .fact-link:active { transform: scale(.99); }
 .fact-link:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(47, 122, 86, .35); }
+.fact-link .fact-body { flex: 1 1 auto; min-width: 0; }
+/* 바깥 사이트로 나가는 카드에만 붙는 작은 이동 표시 */
+.fact-link[target="_blank"] .fact-ext {
+  flex: none; align-self: center; margin-left: 2px;
+  padding: 4px 9px; border-radius: 999px;
+  background: var(--cream-2); color: var(--accent-dark);
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.fact-link[target="_blank"]:hover .fact-ext { background: var(--accent); color: #fff; }
 .fact-value .nowrap { white-space: nowrap; color: inherit; }
 
 /* ── 홈: 현황 수치 ─────────────────────────────────────── */
