@@ -784,8 +784,8 @@ function renderHome() {
   if (heroCta) heroCta.textContent = placeDone ? "투표 결과 보기" : "투표 참여하기";
 
   $("#hero-chips").innerHTML = `
-    <span class="chip">🗓️ ${esc(TOUR.dateShort)} 확정</span>
-    <a class="chip chip-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭의 여행 장소 ${placeDone ? "투표 결과로" : "후보 투표로"} 이동">${placeDone ? `📍 ${esc(placeName)} 확정` : `📍 장소 ${esc(placeName)} · 투표 중`}</a>
+    <span class="chip">🗓️ ${esc(TOUR.dateShort)}</span>
+    <a class="chip chip-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭의 여행 장소 ${placeDone ? "투표 결과로" : "후보 투표로"} 이동">${placeDone ? `📍 ${esc(placeName)}` : `📍 장소 ${esc(placeName)} · 투표 중`}</a>
   `;
 
   $("#home-facts").innerHTML = `
