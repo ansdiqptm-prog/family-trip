@@ -1121,8 +1121,8 @@ function renderVote() {
               <h2 class="poll-title">${esc(poll.title)}</h2>
             </div>
             <div class="poll-badges">
-              ${closed ? `<span class="badge badge-gray">종료</span>` : ""}
               <span class="badge badge-blue">${totalVotes}팀 참여</span>
+              ${closed ? `<span class="badge badge-closed">[투표종료]</span>` : ""}
             </div>
           </div>
           ${poll.desc ? `<p class="poll-desc">${esc(poll.desc)}</p>` : ""}
