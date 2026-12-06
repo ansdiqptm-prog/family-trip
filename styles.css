@@ -264,7 +264,7 @@ img { max-width: 100%; display: block; }
 }
 .fact-label { color: var(--ink-3); font-size: 11.5px; font-weight: 700; letter-spacing: .02em; }
 .fact-value { font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; }
-.fact-note { margin-top: 2px; color: var(--ink-2); font-size: 12.5px; }
+.fact-note { margin-top: 2px; color: var(--ink-2); font-size: 12.5px; word-break: keep-all; }
 /* '여행 한눈에' 장소·회비 카드 — 눌러서 숙소 사이트 / 회비 안내로 이동 */
 a.fact { color: inherit; text-decoration: none; }
 .fact-link { cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, transform .08s ease; }
