@@ -645,8 +645,8 @@ a.fact { color: inherit; text-decoration: none; }
 .poll-badges { display: flex; align-items: center; gap: 4px; flex: none; }
 /* 종료 표시 — 눈에 띄는 파란 배지 */
 .badge-closed {
-  background: #e3f2fd; color: #1565c0; font-weight: 800;
-  box-shadow: inset 0 0 0 1px #90caf9;
+  background: #1565c0; color: #fff; font-weight: 800;
+  box-shadow: 0 1px 3px rgba(21, 101, 192, .28);
 }
 .poll-closed-note {
   margin-top: 8px; padding: 8px 11px;
