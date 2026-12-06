@@ -51,7 +51,7 @@ const TOUR = {
   dateText: "2027년 3월 6일(토) ~ 3월 7일(일)",
   dateShort: "2027.3.6(토)~3.7(일)",
   days: "1박 2일",
-  timeText: "미정",
+  timeText: "14:00",
   placeText: "미정",
   monthlyDues: 100000,
   duesStart: "2026-12",
@@ -679,11 +679,21 @@ function josaRo(word) {
   if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 ? "으로" : "로";
   return "로";
 }
-/* 홈·상단에 쓰는 장소 이름 — 장소 투표가 끝났으면 확정된 후보 이름 */
+/* 홈·상단에 쓰는 장소 이름 — 장소 투표가 끝났으면 확정된 후보 이름
+   (polls/place/winnerLabel 이 있으면 그 표기를 우선한다) */
 function placeLabel() {
   const poll = state.polls[PLACE_POLL_ID];
   const win = pollClosed(poll) ? pollWinnerOption(poll) : null;
-  return win ? win.label : TOUR.placeText;
+  if (!win) return TOUR.placeText;
+  return poll.winnerLabel ? String(poll.winnerLabel) : win.label;
+}
+/* 확정된 후보의 주소 — 후보 note 의 '📍 …' 줄을 그대로 쓴다 */
+function placeAddress() {
+  const poll = state.polls[PLACE_POLL_ID];
+  const win = pollClosed(poll) ? pollWinnerOption(poll) : null;
+  if (!win || !win.note) return "";
+  const line = String(win.note).split("\n").map((s) => s.trim()).find((s) => s.indexOf("📍") === 0);
+  return line ? line.replace(/^📍\s*/, "") : "";
 }
 /* 종료된 투표에는 표·후보 변경을 저장하지 않는다 */
 function pollVoteBlocked(pollId) {
@@ -752,8 +762,8 @@ function renderHome() {
   const placePoll = state.polls[PLACE_POLL_ID] || {};
   const placeOptions = pollOptions(placePoll).length;
   const placeDone = pollClosed(placePoll);
-  const placeWin = placeDone ? pollWinnerOption(placePoll) : null;
-  const placeName = placeWin ? placeWin.label : TOUR.placeText;
+  const placeName = placeLabel();
+  const placeAddr = placeDone ? placeAddress() : "";
   const openPolls = polls.filter((p) => !pollClosed(p));
   const optionCount = polls.reduce((n, p) => n + pollOptions(p).length, 0);
   const posts = postList();
@@ -763,7 +773,7 @@ function renderHome() {
   const heroSub = $("#hero-sub");
   if (heroSub) {
     heroSub.textContent = placeDone
-      ? "날짜와 장소가 확정됐어요. 이제 다 같이 준비해요."
+      ? "날짜와 장소가 모두 확정됐어요."
       : "날짜는 확정됐고, 장소는 투표로 정하는 중이에요.";
   }
   const heroCta = $("#hero-vote-cta");
@@ -771,7 +781,7 @@ function renderHome() {
 
   $("#hero-chips").innerHTML = `
     <span class="chip">🗓️ ${esc(TOUR.dateShort)} 확정</span>
-    <a class="chip chip-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭의 여행 장소 ${placeDone ? "투표 결과로" : "후보 투표로"} 이동">📍 장소 ${esc(placeName)} · ${placeDone ? "확정" : "투표 중"}</a>
+    <a class="chip chip-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭의 여행 장소 ${placeDone ? "투표 결과로" : "후보 투표로"} 이동">${placeDone ? `📍 ${esc(placeName)} 확정` : `📍 장소 ${esc(placeName)} · 투표 중`}</a>
   `;
 
   $("#home-facts").innerHTML = `
@@ -781,11 +791,11 @@ function renderHome() {
     </article>
     <article class="fact">
       <span class="fact-icon" aria-hidden="true">⏰</span>
-      <div><p class="fact-label">시간</p><p class="fact-value">${esc(TOUR.timeText)}</p><p class="fact-note">집결 시간은 장소 확정 후 공지</p></div>
+      <div><p class="fact-label">시간</p><p class="fact-value">${esc(TOUR.timeText)}</p><p class="fact-note">${placeDone ? "체크인 시간" : "집결 시간은 장소 확정 후 공지"}</p></div>
     </article>
     <a class="fact fact-link" href="#vote" data-nav="vote" data-nav-poll="${esc(PLACE_POLL_ID)}" aria-label="투표 탭으로 이동 — 여행 장소 ${placeDone ? "투표 결과 보기" : "후보 투표하기"}">
       <span class="fact-icon" aria-hidden="true">📍</span>
-      <div><p class="fact-label">장소</p><p class="fact-value">${esc(placeName)}</p><p class="fact-note">${placeDone ? "확정 · 투표 종료" : `후보 ${placeOptions}곳 · 투표로 결정`}</p></div>
+      <div><p class="fact-label">장소</p><p class="fact-value">${esc(placeName)}</p><p class="fact-note">${placeDone ? esc(placeAddr || "확정 · 투표 종료") : `후보 ${placeOptions}곳 · 투표로 결정`}</p></div>
     </a>
     <a class="fact fact-link" href="#dues" data-nav="dues" aria-label="회비 탭으로 이동 — 회비 안내와 납부 현황 보기">
       <span class="fact-icon" aria-hidden="true">💰</span>
@@ -805,9 +815,9 @@ function renderHome() {
       <p class="stat-note">사용 ${won(outSum)} · 잔액 ${won(inSum - outSum)}</p>
     </a>
     <a class="stat" href="#vote" data-nav="vote">
-      <p class="stat-label">${openPolls.length ? "진행 중 투표" : "투표"}</p>
+      <p class="stat-label">${openPolls.length ? "진행 중 투표" : "종료된 투표"}</p>
       <p class="stat-value">${polls.length}<small>개</small></p>
-      <p class="stat-note">${openPolls.length ? `항목 ${optionCount}개 · ${latestVoteTeams.size}팀 참여` : `모두 종료 · ${latestVoteTeams.size}팀 참여`}</p>
+      <p class="stat-note">항목 ${optionCount}개 · ${latestVoteTeams.size}팀 참여</p>
     </a>
     <a class="stat" href="#board" data-nav="board">
       <p class="stat-label">최근 글</p>
