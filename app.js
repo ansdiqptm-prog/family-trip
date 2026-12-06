@@ -52,7 +52,7 @@ const TOUR = {
   dateShort: "2027.3.6(토)~3.7(일)",
   days: "1박 2일",
   timeText: "14:00",
-  placeText: "미정",
+  placeText: "대부도 빌바오펜션",
   monthlyDues: 100000,
   duesStart: "2026-12",
   duesMonths: ["2026-12", "2027-01", "2027-02", "2027-03"],
@@ -687,11 +687,13 @@ function placeLabel() {
   if (!win) return TOUR.placeText;
   return poll.winnerLabel ? String(poll.winnerLabel) : win.label;
 }
-/* 확정된 후보의 주소 — 후보 note 의 '📍 …' 줄을 그대로 쓴다 */
+/* 확정된 후보의 주소 — 후보 note 의 '📍 …' 줄을 그대로 쓴다.
+   투표 데이터가 아직 없을 때는 확정된 장소의 주소를 그대로 둔다. */
 function placeAddress() {
   const poll = state.polls[PLACE_POLL_ID];
   const win = pollClosed(poll) ? pollWinnerOption(poll) : null;
-  if (!win || !win.note) return "";
+  if (!win) return Object.keys(state.polls || {}).length ? "" : "경기 안산시 단원구 참살이해안길 17";
+  if (!win.note) return "";
   const line = String(win.note).split("\n").map((s) => s.trim()).find((s) => s.indexOf("📍") === 0);
   return line ? line.replace(/^📍\s*/, "") : "";
 }
@@ -761,7 +763,9 @@ function renderHome() {
   const polls = pollList();
   const placePoll = state.polls[PLACE_POLL_ID] || {};
   const placeOptions = pollOptions(placePoll).length;
-  const placeDone = pollClosed(placePoll);
+  /* 장소 투표는 빌바오 확정으로 끝났다 — 데이터가 아직 도착하지 않은 첫 렌더에서도
+     '투표 중'으로 보이지 않게 확정 상태로 그린다. */
+  const placeDone = pollClosed(placePoll) || !Object.keys(state.polls || {}).length;
   const placeName = placeLabel();
   const placeAddr = placeDone ? placeAddress() : "";
   const openPolls = polls.filter((p) => !pollClosed(p));
