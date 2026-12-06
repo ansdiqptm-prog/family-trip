@@ -1126,7 +1126,7 @@ function renderVote() {
             </div>
             <div class="poll-badges">
               <span class="badge badge-blue">${totalVotes}팀 참여</span>
-              ${closed ? `<span class="badge badge-closed">[투표종료]</span>` : ""}
+              ${closed ? `<span class="badge badge-closed">투표종료</span>` : ""}
             </div>
           </div>
           ${poll.desc ? `<p class="poll-desc">${esc(poll.desc)}</p>` : ""}
@@ -1189,6 +1189,7 @@ function openVoteSheet(pollId, optionId, opener) {
   ui.sheetReturn = opener || document.activeElement;
   backdrop.hidden = false;
   document.body.classList.add("sheet-open");
+  pushSheetHistory();
   renderSheet();
 
   const first = $(".sheet-chip", $("#sheet-body")) || $("#sheet-close");
@@ -1206,6 +1207,7 @@ function openStatusSheet(pollId, opener) {
   ui.sheetReturn = opener || document.activeElement;
   backdrop.hidden = false;
   document.body.classList.add("sheet-open");
+  pushSheetHistory();
   renderSheet();
 
   const first = $("#sheet-close");
@@ -1259,6 +1261,18 @@ function renderStatusSheet(pollId, poll) {
 function closeVoteSheet() {
   const backdrop = $("#vote-sheet");
   if (!backdrop || backdrop.hidden) return;
+  // 시트를 열 때 쌓은 히스토리 한 칸을 함께 걷어낸다(뒤로가기 1번과 같은 효과)
+  if (history.state && history.state.ftSheet) {
+    closingSheetByHistory = true;
+    try { history.back(); } catch (e) { closingSheetByHistory = false; closeVoteSheetNow(); }
+    return;
+  }
+  closeVoteSheetNow();
+}
+
+function closeVoteSheetNow() {
+  const backdrop = $("#vote-sheet");
+  if (!backdrop || backdrop.hidden) { ui.sheet = null; ui.sheetReturn = null; return; }
   backdrop.hidden = true;
   document.body.classList.remove("sheet-open");
   const back = ui.sheetReturn;
@@ -1468,8 +1482,14 @@ function renderAll() {
   renderBoard();
 }
 
+const VIEWS = ["home", "notices", "members", "dues", "vote", "board"];
+
+function viewName(name) {
+  return VIEWS.indexOf(name) !== -1 ? name : "home";
+}
+
 function route(name) {
-  const view = ["home", "notices", "members", "dues", "vote", "board"].indexOf(name) !== -1 ? name : "home";
+  const view = viewName(name);
   ui.view = view;
   $$(".view").forEach((el) => { el.hidden = el.id !== "view-" + view; });
   $$(".tab").forEach((b) => {
@@ -1484,6 +1504,77 @@ function route(name) {
 function currentHashView() {
   return (location.hash || "#home").replace("#", "") || "home";
 }
+
+/* ─────────────────────────────────────────────────────────
+   폰 뒤로가기 → 홈 탭 (history)
+   · 홈 → 다른 탭      : pushState (히스토리 1단계) — 뒤로가기 한 번이면 홈
+   · 다른 탭 → 다른 탭 : replaceState — 어느 탭에 있든 뒤로가기 한 번이면 홈
+   · 홈에서 뒤로가기   : 홈 단계는 쌓지 않으므로 그대로 이전 페이지/종료 (무한 루프 없음)
+   · 투표 시트를 열면 시트 단계를 한 칸 쌓아, 뒤로가기 한 번에 시트만 닫는다
+   ───────────────────────────────────────────────────────── */
+let closingSheetByHistory = false;  // 시트를 닫으려고 history.back() 한 상태
+let goingHomeByHistory = false;     // 탭 → 홈을 history.back() 으로 되돌리는 중
+
+function historyView() {
+  return history.state && history.state.ftView ? history.state.ftView : null;
+}
+
+function sheetIsOpen() {
+  const b = $("#vote-sheet");
+  return !!b && !b.hidden;
+}
+
+function adminModalIsOpen() {
+  const m = $("#admin-modal");
+  return !!m && !m.hidden;
+}
+
+/* 탭 이동 — 주소(#view)와 히스토리 단계를 함께 맞춘다 */
+function goToView(name) {
+  const view = viewName(name);
+  const cur = historyView();
+
+  if (view === "home") {
+    if (cur && cur !== "home") {
+      // 쌓아 둔 탭 단계를 걷어내면 홈 단계로 돌아간다 (홈은 따로 쌓지 않는다)
+      if (goingHomeByHistory) return;
+      goingHomeByHistory = true;
+      route("home");
+      try { history.back(); } catch (e) { goingHomeByHistory = false; }
+      return;
+    }
+    try { history.replaceState({ ftView: "home" }, "", "#home"); } catch (e) {}
+    route("home");
+    return;
+  }
+
+  try {
+    if (cur && cur !== "home") history.replaceState({ ftView: view }, "", "#" + view);
+    else history.pushState({ ftView: view }, "", "#" + view);
+  } catch (e) {}
+  route(view);
+}
+
+/* 시트를 열 때 히스토리 한 칸 (뒤로가기 → 시트만 닫힘) */
+function pushSheetHistory() {
+  if (history.state && history.state.ftSheet) return;
+  try { history.pushState({ ftSheet: true }, "", location.href); } catch (e) {}
+}
+
+window.addEventListener("popstate", () => {
+  goingHomeByHistory = false;
+  if ($("#app").hidden) return;
+  // 시트를 닫으려고 한 칸 내려온 경우 — 화면(탭)은 그대로 둔다
+  if (closingSheetByHistory) { closingSheetByHistory = false; closeVoteSheetNow(); return; }
+  // 시트가 열린 채로 뒤로가기 — 먼저 시트만 닫는다
+  if (sheetIsOpen()) { closeVoteSheetNow(); return; }
+  if (adminModalIsOpen()) closeAdminModal();
+  const landed = historyView();
+  if (!landed || landed === "home") { route("home"); return; }
+  // 홈이 아닌 탭으로 내려왔다면 — 사이트 밖으로 나가지 않고 홈으로
+  try { history.replaceState({ ftView: "home" }, "", "#home"); } catch (e) {}
+  route("home");
+});
 
 /* 홈 뱃지 → 투표 탭의 특정 투표 섹션으로 바로 이동
    (찾는 투표가 없으면 두 번째 투표 섹션으로 내려간다) */
@@ -1547,8 +1638,7 @@ function bindEvents() {
     if (nav) {
       e.preventDefault();
       const name = nav.dataset.nav;
-      if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
-      route(name);
+      goToView(name);
       if (nav.dataset.navPoll) {
         // route()가 맨 위로 올린 뒤, 목표 섹션으로 다시 내려 준다
         requestAnimationFrame(() => scrollToPollSection(nav.dataset.navPoll));
@@ -1901,7 +1991,17 @@ function enterApp() {
     if (saved && TEAMS.some((t) => t.name === saved)) authorSel.value = saved;
   }
   $("#expense-date").value = todayISO();
-  route(currentHashView());
+  /* 히스토리 기준점 — 지금 화면을 홈 단계로 두고, 다른 탭은 그 위에 한 단계로 쌓는다 */
+  const startView = viewName(currentHashView());
+  try {
+    if (startView !== "home") {
+      history.replaceState({ ftView: "home" }, "", "#home");
+      history.pushState({ ftView: startView }, "", "#" + startView);
+    } else {
+      history.replaceState({ ftView: "home" }, "", "#home");
+    }
+  } catch (e) {}
+  route(startView);
   db.pull();
   db.startLive();
 }
@@ -1917,7 +2017,10 @@ function init() {
   applyAdminUI();
   renderAdminBtn();
   window.addEventListener("hashchange", () => {
-    if (!$("#app").hidden) route(currentHashView());
+    if ($("#app").hidden) return;
+    const v = viewName(currentHashView());
+    if (v === ui.view) return; // 이미 그 화면이면 다시 그리지 않는다
+    route(v);
   });
 
   authLoad();
